@@ -1,5 +1,41 @@
-// The Daily | Deploy as yourself, access: Only myself.
+// The Daily | Deploy as yourself, anyone with the deployment URL can submit feedback.
 const plannerId = '1QDcn-wzEzBAeVHGWGIiN1rZxHt7yHg5-1GTnsUAAI40';
+const feedbackLog = '1J_M658kxYHf0qQwKtdl6lH58ql2SPFtY4fW8GbBRBHg';
+function workout_(rows) {
+  const start=rows.findIndex(p=>p.getText().trim()==='MOVEMENT & RECOVERY');
+  if(start<0)return null;
+  let end=start+1;
+  while(end<rows.length&&!/^[A-Z &,]+$/.test(rows[end].getText().trim()))end++;
+  const date=rows[1].getText().split('|')[0].trim();
+  const plan=rows.slice(start+1,end).map(p=>p.getText()).join('\n');
+  if(!plan.trim())return null;
+  const version=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,date+'|'+plan));
+  return {date,plan,version,end};
+}
+
+function saveFeedback(id,version,message){
+  if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id)||typeof message!=='string'||!message.trim()||message.length>2000)throw Error('Invalid reply');
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet=SpreadsheetApp.openById(feedbackLog).getSheetByName('Feedback');
+    const last=sheet.getLastRow();
+    if(last<5||sheet.getRange('F5').getValue()!=='Submission ID')throw Error('Check log');
+    if(last>5&&sheet.getRange(6,6,last-5,1).createTextFinder(id).matchEntireCell(true).findNext())return 'saved';
+    const rows=DocumentApp.openById(plannerId).getBody().getParagraphs().filter(p=>p.getText().trim());
+    const workout=workout_(rows);
+    if(!workout||workout.version!==version)return 'changed';
+    const timestamp=Utilities.formatDate(new Date(),'America/New_York','yyyy-MM-dd HH:mm:ss');
+    if(last>=sheet.getMaxRows())sheet.insertRowsAfter(last,100);
+    const values=[timestamp,workout.date,message.trim(),workout.plan,id];
+    const row=sheet.getRange(last+1,2,1,5);
+    row.setWrap(true).setVerticalAlignment('top').setFontSize(10);
+    row.setRichTextValues([values.map(v=>SpreadsheetApp.newRichTextValue().setText(v).build())]);
+    SpreadsheetApp.flush();
+    return 'saved';
+  } finally {lock.releaseLock()}
+}
+
 function doGet() {
   const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const doc = DocumentApp.openById(plannerId);
@@ -9,7 +45,15 @@ function doGet() {
   const props = PropertiesService.getUserProperties();
   const key = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s)).slice(0,22);
   let html='', section='', cover='';
-  for (const p of rows.slice(2)) {
+  const workout=workout_(rows);
+  for (let i=2;i<=rows.length;i++) {
+    if(workout&&i===workout.end)html+=`<form id="reply" data-version="${workout.version}">
+      <label for="notes">How did the workout go?</label>
+      <textarea id="notes" rows="3" maxlength="2000" required placeholder="What did you finish? Include reps, weight, effort or anything you’d change."></textarea>
+      <button type="submit">Save feedback</button> <span role="status"></span>
+    </form>`;
+    if(i===rows.length)break;
+    const p=rows[i];
     const t=p.editAsText(), raw=t.getText();
     if (/^[A-Z &,]+$/.test(raw)) {
       section=raw;
@@ -50,10 +94,35 @@ function doGet() {
   input{width:24px;height:24px;flex:none;accent-color:#205744}input:checked~span{opacity:.6;text-decoration:line-through}
   a{color:#186451}img{border-radius:8px}progress{width:100%;accent-color:#ddac66}footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:#f7f4ed}
   footer a{display:inline-block;padding:10px 20px;border-radius:24px;background:#18493d;color:white;text-decoration:none}
+  form{padding:15px;background:#e6eee9;border-radius:14px;margin:10px 0}label{font-weight:600}
+  textarea{display:block;width:100%;font:16px/1.4 system-ui;margin:8px 0 12px;padding:10px;border:1px solid #82998e;border-radius:8px;resize:vertical}
+  button{font:600 16px system-ui;color:white;background:#18493d;border:0;border-radius:24px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.6}form span{font-size:14px}
+  @media print{form,footer{display:none}}
   </style><header><h1>The Daily</h1>${esc(rows[1].getText())}<progress></progress><div id="count"></div></header>
   ${date===today?'':'<p>Showing an earlier edition. Refresh after the next update.</p>'}
   ${html}<footer><div role="status" id="msg"></div><a href="https://chatgpt.com/" target="_blank">Open ChatGPT</a> <a target="_blank" href="https://docs.google.com/document/d/${plannerId}/edit">Print edition</a></footer>
   <script>
+  const form=document.querySelector('#reply');
+  if(form){
+    const notes=form.querySelector('textarea'),button=form.querySelector('button'),status=form.querySelector('span');
+    let id='${Utilities.getUuid()}';
+    notes.oninput=()=>{status.textContent=''};
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(button.disabled)return;
+      if(!notes.value.trim()){status.textContent='Enter your feedback first.';return}
+      button.disabled=notes.readOnly=true;
+      status.textContent='Saving…';
+      const finish=text=>{status.textContent=text;button.disabled=notes.readOnly=false};
+      google.script.run.withSuccessHandler(result=>{
+        if(result==='saved'){
+          notes.value='';
+          id=crypto.randomUUID();
+          finish('Saved to your exercise log.');
+        }else finish('Workout changed. Copy your note, refresh and try again.');
+      }).withFailureHandler(()=>finish('Save unconfirmed. Try again.')).saveFeedback(id,form.dataset.version,notes.value);
+    };
+  }
   const checks=[...document.querySelectorAll('input')];
   function update(){const n=checks.filter(c=>c.checked).length;document.querySelector('progress').value=n/(checks.length||1);document.querySelector('#count').textContent=n+' of '+checks.length+' done'}
   update();
