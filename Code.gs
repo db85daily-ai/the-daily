@@ -59,7 +59,7 @@ function doGet() {
     const t=p.editAsText(), raw=t.getText();
     if (/^[A-Z &,]+$/.test(raw)) {
       section=raw;
-      html+='<h2>'+esc(raw)+'</h2>';
+      html+=raw==='MOVEMENT & RECOVERY'?'<h2 class="exerciseHead">MOVEMENT &amp; RECOVERY <small id="exerciseCount" aria-live="polite"></small></h2>':'<h2>'+esc(raw)+'</h2>';
       continue;
     }
     const task=/^☐/.test(raw);
@@ -82,6 +82,14 @@ function doGet() {
     if (task) {
       const item=items.find(x=>x.i===i),id=item.id;
       const swap=item.group?'<button type="button" class="swap" title="Try another activity" aria-label="Swap '+esc(item.label)+'">↻</button>':'';
+      if(section==='MOVEMENT & RECOVERY'){
+        const names={cardio:'Cardio',strength:'Strength',core:'Core',mobility:'Mobility',stretch:'Stretching'};
+        const name=names[item.group]||'Exercise';
+        const detail=line.replace(/^(?:Cardio|Strength|Resistance|Core|Mobility|Stretching|Stretch):\s*/i,'');
+        html+='<div class="task exercise" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(item.label)+'" data-id="'+id+'" '+(item.done?'checked':'')+'><strong>'+name+'</strong><span>'+detail+'</span>'+swap+'</div>';
+        cover='';continue;
+      }
+      if(section==='NATURE')line=line.replace(/^Nature:\s*/i,'');
       html+='<div class="task" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(raw.slice(1))+'" data-id="'+id+'" '+(item.done?'checked':'')+'>'+cover+'<span>'+line+'</span>'+swap+'</div>';
       cover='';
     } else {
@@ -118,6 +126,15 @@ function doGet() {
   #localWeather{background:white;padding:13px 15px;border-radius:12px;margin-top:12px}
   #localWeather p{margin:2px 0}
   @media print{#places,#locate,#placeStatus{display:none}}
+  .exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  #exerciseCount{flex:none;color:#18493d;background:#e6eee9;padding:5px 10px;border-radius:16px;letter-spacing:0;font-size:13px}
+  .task.exercise{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:2px 10px;padding:9px 14px 15px;border-left:4px solid #d7a052;margin:9px 0}
+  .exercise strong{font:700 19px system-ui;color:#18493d}
+  .exercise .swap{grid-column:3;grid-row:1}
+  .exercise span{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.5}
+  .exercise:has(input:checked){background:#edf4ed;border-left-color:#28745b}
+  .exercise input:checked~span{text-decoration:none;opacity:.75}
+  @media(max-width:375px){.exerciseHead{letter-spacing:.6px;font-size:12px}}
   </style><header><div class="mast"><h1>The Daily</h1><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
   <div id="edition">${esc(rows[1].getText())}</div>
   <div id="places" hidden>
@@ -155,7 +172,10 @@ function doGet() {
     };
   }
   const checks=[...document.querySelectorAll('input[type=checkbox]')];
-  function update(){const n=checks.filter(c=>c.checked).length;document.querySelector('progress').value=n/(checks.length||1);document.querySelector('#count').textContent=n+' of '+checks.length+' done'}
+  function update(){
+    const meter=document.getElementById('exerciseCount'),moves=checks.filter(c=>c.closest('.exercise'));
+    if(meter)meter.textContent=moves.filter(c=>c.checked).length+' / '+moves.length;
+    const n=checks.filter(c=>c.checked).length;document.querySelector('progress').value=n/(checks.length||1);document.querySelector('#count').textContent=n+' of '+checks.length+' done'}
   update();
   for(const c of checks)c.onchange=()=>{
     const msg=document.querySelector('#msg');c.disabled=true;update();msg.textContent='Saving…';
@@ -268,7 +288,9 @@ function group_(t,h){
   if(/^(creative|guitar|photograph|writing|write a (poem|story|verse))/i.test(t))return 'creative';
   if(/^(nature|outdoor)/i.test(t))return 'nature';
   if(/^(cardio|walk|aerobic)/i.test(t))return 'cardio';
-  if(/^(stretch|mobility)/i.test(t))return 'stretch';
+  if(/^core\b/i.test(t))return 'core';
+  if(/^mobility\b/i.test(t))return 'mobility';
+  if(/^stretch/i.test(t))return 'stretch';
   if(/MOVEMENT|WORKOUT|EXERCISE|STRENGTH|FITNESS/.test(h)||/^(strength|resistance)/i.test(t))return 'strength';
   if(/^(read|literature|book)/i.test(t))return 'read';
   if(/^(look forward|anticipat)/i.test(t))return 'joy';
@@ -299,7 +321,7 @@ function tasks_(rows){
     const raw=p.getText();
     if(/^[A-Z &,]+$/.test(raw))section=raw;
     if(!/^☐/.test(raw))return;
-    const title=raw.replace(/^☐\s*/,''),slot=hash_(date+'|'+section+'|'+raw);
+    const title=raw.replace(/^☐\s*/,''),slot=hash_(date+'|'+(section==='NATURE'&&date==='Monday, December 28, 2026'?'MOVEMENT & RECOVERY':section)+'|'+raw);
     const pick=JSON.parse(all['swap:'+slot]||'null');
     const label=pick?pick[0]:title,id=pick?hash_(slot+'|'+label):slot;
     const old=section==='READING, CREATIVITY & MUSIC'&&date==='Monday, December 28, 2026'?hash_(date+'|READING, PHOTOGRAPHY & MUSIC|'+raw):slot;
