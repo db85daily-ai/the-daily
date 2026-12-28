@@ -37,7 +37,8 @@ function saveFeedback(id,version,message){
   } finally {lock.releaseLock()}
 }
 
-function doGet() {
+function doGet(e) {
+  if(e && e.parameter && e.parameter.bridge) return dailyBridge_(String(e.parameter.bridge));
   const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const doc = DocumentApp.openById(plannerId);
   const rows = doc.getBody().getParagraphs().filter(p=>p.getText().trim());
@@ -493,3 +494,10 @@ function reading_(n,done){
   }finally{lock.releaseLock()}
 }
 function saveCanto(n,done){return reading_(n,done)}
+
+function dailyBridge_(channel){
+  if(!/^[a-f0-9-]{36}$/.test(channel)) return HtmlService.createHtmlOutput('Invalid channel');
+  const pageOrigin='https://db85daily-ai.github.io';
+  return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>(()=>{const channel='+JSON.stringify(channel)+',origin='+JSON.stringify(pageOrigin)+';const reply=(message)=>window.top.postMessage(Object.assign({type:"daily-bridge-v1",channel},message),origin);if(window.top===window)return;window.addEventListener("message",e=>{if(e.source!==window.top||e.origin!==origin)return;const m=e.data;if(!m||m.type!=="daily-bridge-v1"||m.channel!==channel||typeof m.id!=="string"||!Array.isArray(m.args))return;const names=["getDailyPage","saveTask","refreshTask","saveCanto","saveFeedback"];if(!names.includes(m.method))return;const runner=google.script.run.withSuccessHandler(value=>reply({id:m.id,ok:true,value})).withFailureHandler(()=>reply({id:m.id,ok:false}));runner[m.method](...m.args)});reply({ready:true});})();</'+'script>').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+function getDailyPage(){return doGet().getContent()}
