@@ -23,6 +23,7 @@ function saveFeedback(id,version,message){
     if(last<5||sheet.getRange('F5').getValue()!=='Submission ID')throw Error('Check log');
     if(last>5&&sheet.getRange(6,6,last-5,1).createTextFinder(id).matchEntireCell(true).findNext())return 'saved';
     const rows=DocumentApp.openById(plannerId).getBody().getParagraphs().filter(p=>p.getText().trim());
+    tasks_(rows);
     const workout=workout_(rows);
     if(!workout||workout.version!==version)return 'changed';
     const timestamp=Utilities.formatDate(new Date(),'America/New_York','yyyy-MM-dd HH:mm:ss');
@@ -42,8 +43,7 @@ function doGet() {
   const rows = doc.getBody().getParagraphs().filter(p=>p.getText().trim());
   const date = rows[1].getText().split('|')[0].trim();
   const today = Utilities.formatDate(new Date(),'America/New_York','EEEE, MMMM d, yyyy');
-  const props = PropertiesService.getUserProperties();
-  const key = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s)).slice(0,22);
+  const items=loadTasks_(rows);
   let html='', section='', cover='';
   let reading=reading_();
   const workout=workout_(rows);
@@ -80,8 +80,9 @@ function doGet() {
     });
     if (/^_+$/.test(raw)) continue;
     if (task) {
-      const id=key(date+'|'+section+'|'+raw);
-      html+='<div class="task"><input type="checkbox" aria-label="'+esc(raw.slice(1))+'" data-id="'+id+'" '+(props.getProperty(id)?'checked':'')+'>'+cover+'<span>'+line+'</span></div>';
+      const item=items.find(x=>x.i===i),id=item.id;
+      const swap=item.group?'<button type="button" class="swap" title="Try another activity" aria-label="Swap '+esc(item.label)+'">↻</button>':'';
+      html+='<div class="task" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(raw.slice(1))+'" data-id="'+id+'" '+(item.done?'checked':'')+'>'+cover+'<span>'+line+'</span>'+swap+'</div>';
       cover='';
     } else {
       const icon=/^Weather/i.test(raw)?(/snow/i.test(raw)?'❄️ ':/rain and|showers|rainy/i.test(raw)?'🌧️ ':/sunny/i.test(raw)?'☀️ ':'🌤️ '):'';
@@ -99,7 +100,9 @@ function doGet() {
   form{padding:15px;background:#e6eee9;border-radius:14px;margin:10px 0}label{font-weight:600}
   textarea{display:block;width:100%;font:16px/1.4 system-ui;margin:8px 0 12px;padding:10px;border:1px solid #82998e;border-radius:8px;resize:vertical}
   button{font:600 16px system-ui;color:white;background:#18493d;border:0;border-radius:24px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.6}form span{font-size:14px}
-  @media print{form,footer{display:none}}
+  .task>span{flex:1;min-width:0;overflow-wrap:anywhere}.swap{margin-left:auto;background:#e6eee9;color:#18493d;font:25px/1 system-ui;flex:0 0 44px;height:44px;padding:0}.swap:active{background:#ddac66}input:checked~.swap{opacity:.4}
+  @media(max-width:500px){.task{gap:8px;padding:11px}.task img{width:46px;height:46px}}
+  @media print{.swap,form,footer{display:none}}
   </style><header><h1>The Daily</h1>${esc(rows[1].getText())}<progress></progress><div id="count"></div></header>
   ${date===today?'':'<p>Showing an earlier edition. Refresh after the next update.</p>'}
   ${html}<footer><div role="status" id="msg"></div><a href="https://chatgpt.com/" target="_blank">Open ChatGPT</a> <a target="_blank" href="https://docs.google.com/document/d/${plannerId}/edit">Print edition</a></footer>
@@ -138,12 +141,135 @@ function doGet() {
     }
     google.script.run.withSuccessHandler(()=>{c.disabled=false;msg.textContent='Saved'}).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;update();msg.textContent='Could not save. Try again.'}).saveTask(c.dataset.id,c.checked);
   };
+  let swapping=false;
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('.swap');
+    if(!button||swapping)return;
+    const card=button.closest('.task'),c=card.querySelector('input'),msg=document.querySelector('#msg');
+    if(c.disabled)return;
+    if(c.checked){msg.textContent='Uncheck this item before swapping.';return}
+    swapping=true;c.disabled=button.disabled=true;msg.textContent='Finding an alternative…';
+    const finish=t=>{swapping=false;c.disabled=button.disabled=false;msg.textContent=t};
+    google.script.run.withFailureHandler(()=>finish('Could not confirm swap. Reload to check.')).withSuccessHandler(result=>{
+      const doc=new DOMParser().parseFromString(result.html,'text/html');
+      const fresh=doc.querySelector('[data-row="'+result.i+'"]');
+      if(!fresh||fresh.dataset.slot!==card.dataset.slot){finish('Edition changed. Reload the page.');return}
+      const input=fresh.querySelector('input');
+      c.dataset.id=input.dataset.id;c.checked=input.checked;c.setAttribute('aria-label',input.getAttribute('aria-label'));
+      input.replaceWith(c);card.replaceChildren(...fresh.childNodes);
+      if(form&&doc.querySelector('#reply')&&form.dataset.version!==doc.querySelector('#reply').dataset.version){
+        if(!form.querySelector('textarea').value.trim())form.dataset.version=doc.querySelector('#reply').dataset.version;
+        else form.querySelector('span').textContent='Workout changed. Copy your draft and reload before submitting.';
+      }
+      update();finish('Swapped · Tap again for another option.');
+    }).refreshTask(c.dataset.id);
+  });
   </script>`).setTitle('The Daily').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
+
+function hash_(s){
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s)).slice(0,22);
+}
+function group_(t,h){
+  if(/^(appointment|event|calendar|meeting|scheduled|fixed)\b|^\d{1,2}(:\d\d)?\s*(am|pm)\b/i.test(t))return '';
+  if(/^album\b/i.test(t))return 'album';
+  if(/^(creative|guitar|photograph|writing|write a (poem|story|verse))/i.test(t))return 'creative';
+  if(/^(nature|outdoor)/i.test(t))return 'nature';
+  if(/^(cardio|walk|aerobic)/i.test(t))return 'cardio';
+  if(/^(stretch|mobility)/i.test(t))return 'stretch';
+  if(/MOVEMENT|WORKOUT|EXERCISE|STRENGTH|FITNESS/.test(h)||/^(strength|resistance)/i.test(t))return 'strength';
+  if(/^(read|literature|book)/i.test(t))return 'read';
+  if(/^(look forward|anticipat)/i.test(t))return 'joy';
+  if(/^(mindful|meditat)/i.test(t)||/EVENING/.test(h))return 'mind';
+  if(/^(thank|give|generosity|offer|act of)/i.test(t))return 'give';
+  if(/CONNECT|PEOPLE|GENEROSITY/.test(h))return 'connect';
+  if(/READING|LEARNING|IDEA/.test(h)||/^concept/i.test(t))return 'idea';
+  if(/PRIORIT|SCHEDULE|TASK|TO.DO/.test(h))return 'priority';
+  return 'other';
+}
+function record_(events){
+  if(!events.length)return;
+  const sh=SpreadsheetApp.openById(feedbackLog).getSheetByName('Activity Log');
+  const last=sh.getLastRow();
+  if(last<1||sh.getRange('G1').getValue()!=='Activity ID')throw Error('Check log');
+  if(last+events.length>sh.getMaxRows())sh.insertRowsAfter(last,500);
+  const time=Utilities.formatDate(new Date(),'America/New_York','yyyy-MM-dd HH:mm:ss');
+  const range=sh.getRange(last+1,1,events.length,7);
+  range.setWrap(true).setVerticalAlignment('top').setFontSize(10);
+  range.setRichTextValues(events.map(e=>[time,...e].map(v=>SpreadsheetApp.newRichTextValue().setText(String(v)).build())));
+  SpreadsheetApp.flush();
+}
+function tasks_(rows){
+  const date=rows[1].getText().split('|')[0].trim(),props=PropertiesService.getUserProperties();
+  const all=props.getProperties(),items=[];
+  let section='';
+  rows.forEach((p,i)=>{
+    const raw=p.getText();
+    if(/^[A-Z &,]+$/.test(raw))section=raw;
+    if(!/^☐/.test(raw))return;
+    const title=raw.replace(/^☐\s*/,''),slot=hash_(date+'|'+section+'|'+raw);
+    const pick=JSON.parse(all['swap:'+slot]||'null');
+    const label=pick?pick[0]:title,id=pick?hash_(slot+'|'+label):slot;
+    const old=section==='READING, CREATIVITY & MUSIC'&&date==='Monday, December 28, 2026'?hash_(date+'|READING, PHOTOGRAPHY & MUSIC|'+raw):slot;
+    const done=!!(all[id]||(!pick&&all[old]));
+    const group=group_(title,section);
+    const entry={date,section,slot,id,old,title,label,done,group,i};
+    items.push(entry);
+    if(pick){
+      const value='☐ '+label;
+      rows[i]={getText:()=>value,editAsText:()=>({getText:()=>value,getTextAttributeIndices:()=>[0],getLinkUrl:()=>pick[1]?'https://open.spotify.com/album/'+pick[1]:null})};
+    }
+  });
+  return items;
+}
+function event_(x,status,replacement=''){
+  return [x.date,x.section,x.label,status,replacement,x.slot];
+}
+function loadTasks_(rows){
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+    const items=tasks_(rows),p=PropertiesService.getUserProperties();
+    const fingerprint=hash_(items.map(x=>x.slot).join(','));
+    if(items.length&&p.getProperty('listed')!==fingerprint){
+      const known=JSON.parse(p.getProperty('listIds')||'[]');
+      record_(items.filter(x=>!known.includes(x.slot)).map(x=>event_(x,x.done?'Already checked':'Planned')));
+      p.setProperties({listed:fingerprint,listIds:JSON.stringify(items.map(x=>x.slot))});
+    }
+    return items;
+  }finally{lock.releaseLock()}
+}
 function saveTask(id,done){
-  if(!/^[a-zA-Z0-9_-]{22}$/.test(id)||typeof done!=='boolean')throw new Error('Invalid task');
-  const p=PropertiesService.getUserProperties();
-  if(done)p.setProperty(id,'1');else p.deleteProperty(id);
+  if(typeof done!=='boolean'&&done!=='swap')throw Error('Invalid task');
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+    const rows=DocumentApp.openById(plannerId).getBody().getParagraphs().filter(p=>p.getText().trim());
+    const items=tasks_(rows),x=items.find(a=>a.id===id);
+    if(!x)throw Error('Reload');
+    const p=PropertiesService.getUserProperties();
+    if(done!=='swap'){
+      if(x.done===done)return;
+      record_([event_(x,done?'Checked':'Unchecked')]);
+      if(done)p.setProperty(id,'1');
+      else {p.deleteProperty(id);if(id===x.slot&&id!==x.old)p.deleteProperty(x.old)}
+      return;
+    }
+    if(!x.group||x.done)throw Error('Reload');
+    const sh=SpreadsheetApp.openById(feedbackLog).getSheetByName('Alternatives');
+    const opts=sh.getRange(2,1,sh.getLastRow()-1,3).getDisplayValues()
+      .filter(([k,t,a])=>k===x.group&&t&&t.length<500&&t!==x.title&&(!a||/^[a-zA-Z0-9]{22}$/.test(a))&&!items.some(y=>y!==x&&y.label===t))
+      .map(([k,t,a])=>[t,a]);
+    if(!opts.length&&x.label===x.title)throw Error('No alternatives');
+    const choices=[[x.title,''],...opts];
+    const index=(choices.findIndex(a=>a[0]===x.label)+1)%choices.length;
+    const next=choices[index];
+    record_([event_(x,'Swapped',next[0])]);
+    if(index)p.setProperty('swap:'+x.slot,JSON.stringify(next));else p.deleteProperty('swap:'+x.slot);
+    return x.i;
+  }finally{lock.releaseLock()}
+}
+function refreshTask(id){
+  const i=saveTask(id,'swap');
+  return {i,html:doGet().getContent()};
 }
 function canto_(number,done) {
   const part=number<=34?0:number<=67?1:2;
@@ -167,6 +293,9 @@ function reading_(n,done){
     if(s.read&&s.read<day&&s.n<100){s.n++;s.read='';p.setProperty('dante',JSON.stringify(s))}
     if(n===undefined)return canto_(s.n,!!s.read);
     if(n!==s.n||typeof done!=='boolean')throw Error('Refresh the page');
+    if(!!s.read===done)return readingHint_(s.n,done);
+    const part=n<=34?'Inferno':n<=67?'Purgatorio':'Paradiso';
+    record_([[day,'THE DIVINE COMEDY',part+' · Canto '+(n<=34?n:n<=67?n-34:n-67),done?'Checked':'Unchecked','','Dante-'+n]]);
     s.read=done?day:'';
     p.setProperty('dante',JSON.stringify(s));
     return readingHint_(s.n,done);
