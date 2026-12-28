@@ -1,0 +1,17 @@
+{
+  "name": "The Daily",
+  "short_name": "Daily",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ed",
+  "theme_color": "#18493d",
+  "icons": [
+    {
+      "src": "swift.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
