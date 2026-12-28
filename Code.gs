@@ -50,7 +50,7 @@ function doGet() {
   for (let i=2;i<=rows.length;i++) {
     if(workout&&i===workout.end)html+=`<form id="reply" data-version="${workout.version}">
       <label for="notes">How did the workout go?</label>
-      <textarea id="notes" rows="3" maxlength="2000" required placeholder="What did you finish? Include reps, weight, effort or anything you’d change."></textarea>
+      <textarea id="notes" rows="3" maxlength="2000" required placeholder="Which workout? Include minutes, sets, reps, weight, effort (1–10) and how you felt."></textarea>
       <button type="submit">Save feedback</button> <span role="status"></span>
     </form>`;
     if(i===rows.length||rows[i].getText().trim()==='EVENING'){html+=reading;reading=''}
@@ -83,9 +83,10 @@ function doGet() {
       const item=items.find(x=>x.i===i),id=item.id;
       const swap=item.group?'<button type="button" class="swap" title="Try another activity" aria-label="Swap '+esc(item.label)+'">↻</button>':'';
       if(section==='MOVEMENT & RECOVERY'){
-        const names={cardio:'Cardio',strength:'Strength',core:'Core',mobility:'Mobility',stretch:'Stretching'};
+        const names={conditioning:'Cardio',lifting:'Strength &amp; Core',flexibility:'Stretching &amp; Mobility',cardio:'Cardio',strength:'Strength',core:'Core',mobility:'Mobility',stretch:'Stretching'};
         const name=names[item.group]||'Exercise';
-        const detail=line.replace(/^(?:Cardio|Strength|Resistance|Core|Mobility|Stretching|Stretch):\s*/i,'');
+        const detail=line.replace(/^(?:Cardio|Strength &amp; Core|Stretching &amp; Mobility|Strength|Resistance|Core|Mobility|Stretching|Stretch):\s*/i,'')
+          .split(' • ').map((step,j)=>'<span class="'+(j?'moveStep':'sessionMeta')+'">'+step.replace(/^([^<:]{2,25}): /,'<b>$1</b> ')+'</span>').join('');
         html+='<div class="task exercise" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(item.label)+'" data-id="'+id+'" '+(item.done?'checked':'')+'><strong>'+name+'</strong><span>'+detail+'</span>'+swap+'</div>';
         cover='';continue;
       }
@@ -129,9 +130,12 @@ function doGet() {
   .exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
   #exerciseCount{flex:none;color:#18493d;background:#e6eee9;padding:5px 10px;border-radius:16px;letter-spacing:0;font-size:13px}
   .task.exercise{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:2px 10px;padding:9px 14px 15px;border-left:4px solid #d7a052;margin:9px 0}
-  .exercise strong{font:700 19px system-ui;color:#18493d}
+  .exercise strong{font:700 clamp(16px,4.7vw,19px)/1.2 system-ui;color:#18493d}
+  .exercise .sessionMeta{display:block;font-weight:600;color:#86502a;font-size:14px;margin:3px 0 5px}
+  .exercise .moveStep{display:block;border-top:1px solid #e5ebe7;padding:7px 0 4px}
+  .exercise .moveStep b{color:#18493d;margin-right:5px}
   .exercise .swap{grid-column:3;grid-row:1}
-  .exercise span{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.5}
+  .exercise>span{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.5}
   .exercise:has(input:checked){background:#edf4ed;border-left-color:#28745b}
   .exercise input:checked~span{text-decoration:none;opacity:.75}
   @media(max-width:375px){.exerciseHead{letter-spacing:.6px;font-size:12px}}
@@ -287,6 +291,9 @@ function group_(t,h){
   if(/^album\b/i.test(t))return 'album';
   if(/^(creative|guitar|photograph|writing|write a (poem|story|verse))/i.test(t))return 'creative';
   if(/^(nature|outdoor)/i.test(t))return 'nature';
+  if(h==='MOVEMENT & RECOVERY'&&/^Cardio:/i.test(t))return 'conditioning';
+  if(/^Strength & Core:/i.test(t))return 'lifting';
+  if(/^Stretching & Mobility:/i.test(t))return 'flexibility';
   if(/^(cardio|walk|aerobic)/i.test(t))return 'cardio';
   if(/^core\b/i.test(t))return 'core';
   if(/^mobility\b/i.test(t))return 'mobility';
