@@ -45,6 +45,7 @@ function doGet() {
   const props = PropertiesService.getUserProperties();
   const key = s => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s)).slice(0,22);
   let html='', section='', cover='';
+  let reading=reading_();
   const workout=workout_(rows);
   for (let i=2;i<=rows.length;i++) {
     if(workout&&i===workout.end)html+=`<form id="reply" data-version="${workout.version}">
@@ -52,6 +53,7 @@ function doGet() {
       <textarea id="notes" rows="3" maxlength="2000" required placeholder="What did you finish? Include reps, weight, effort or anything you’d change."></textarea>
       <button type="submit">Save feedback</button> <span role="status"></span>
     </form>`;
+    if(i===rows.length||rows[i].getText().trim()==='EVENING'){html+=reading;reading=''}
     if(i===rows.length)break;
     const p=rows[i];
     const t=p.editAsText(), raw=t.getText();
@@ -128,6 +130,12 @@ function doGet() {
   update();
   for(const c of checks)c.onchange=()=>{
     const msg=document.querySelector('#msg');c.disabled=true;update();msg.textContent='Saving…';
+    if(c.dataset.canto){
+      google.script.run.withSuccessHandler(hint=>{
+        c.disabled=false;msg.textContent='Saved';document.querySelector('#reading').textContent=hint;
+      }).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;update();msg.textContent='Refresh to check your reading progress.'}).saveCanto(Number(c.dataset.canto),c.checked);
+      return;
+    }
     google.script.run.withSuccessHandler(()=>{c.disabled=false;msg.textContent='Saved'}).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;update();msg.textContent='Could not save. Try again.'}).saveTask(c.dataset.id,c.checked);
   };
   </script>`).setTitle('The Daily').addMetaTag('viewport','width=device-width, initial-scale=1');
@@ -137,3 +145,31 @@ function saveTask(id,done){
   const p=PropertiesService.getUserProperties();
   if(done)p.setProperty(id,'1');else p.deleteProperty(id);
 }
+function canto_(number,done) {
+  const part=number<=34?0:number<=67?1:2;
+  const name=['Inferno','Purgatorio','Paradiso'][part], path=name.toLowerCase();
+  const n=number-[0,34,67][part];
+  const roman='X'.repeat(Math.floor(n/10))+['','I','II','III','IV','V','VI','VII','VIII','IX'][n%10];
+  const page='https://digitaldante.columbia.edu/dante/divine-comedy/'+path+'/'+path+'-'+(number===36?'2-2':n)+'/';
+  const text='https://www.gutenberg.org/files/1004/1004-h/1004-h.htm#Canto'+'I'.repeat(part+1)+'.'+roman;
+  const title=name+' · Canto '+roman;
+  return '<h2>THE DIVINE COMEDY · '+number+' OF 100</h2><div class="task"><input type="checkbox" aria-label="Mark '+title+' as read" data-canto="'+number+'" '+(done?'checked':'')+'><div><a target="_blank" rel="noopener" href="'+page+'">'+title+'</a><br><small>Digital Dante · <a target="_blank" rel="noopener" href="'+text+'">Longfellow translation</a></small><br><small id="reading" role="status">'+readingHint_(number,done)+'</small></div></div>';
+}
+function readingHint_(n,done){
+  return !done?'Check when read to advance tomorrow.':n===100?'Complete · All 100 cantos read.':'Read · Next canto tomorrow.';
+}
+function reading_(n,done){
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try{
+    const p=PropertiesService.getScriptProperties(),day=Utilities.formatDate(new Date(),'America/New_York','yyyy-MM-dd');
+    const s=JSON.parse(p.getProperty('dante')||'{"n":1,"read":""}');
+    if(s.read&&s.read<day&&s.n<100){s.n++;s.read='';p.setProperty('dante',JSON.stringify(s))}
+    if(n===undefined)return canto_(s.n,!!s.read);
+    if(n!==s.n||typeof done!=='boolean')throw Error('Refresh the page');
+    s.read=done?day:'';
+    p.setProperty('dante',JSON.stringify(s));
+    return readingHint_(s.n,done);
+  }finally{lock.releaseLock()}
+}
+function saveCanto(n,done){return reading_(n,done)}
