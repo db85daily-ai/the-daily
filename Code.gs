@@ -86,7 +86,7 @@ function doGet() {
       cover='';
     } else {
       const icon=/^Weather/i.test(raw)?(/snow/i.test(raw)?'❄️ ':/rain and|showers|rainy/i.test(raw)?'🌧️ ':/sunny/i.test(raw)?'☀️ ':'🌤️ '):'';
-      html+='<p>'+icon+line+'</p>';
+      html+='<p'+(/^(Weather|Forecast|Sunrise|Sunset|Precipitation)\b/i.test(raw.trim())?' class="editionWeather"':'')+'>'+icon+line+'</p>';
     }
   }
   return HtmlService.createHtmlOutput(`<!doctype html><style>
@@ -103,8 +103,34 @@ function doGet() {
   .task>span{flex:1;min-width:0;overflow-wrap:anywhere}.swap{margin-left:auto;background:#e6eee9;color:#18493d;font:25px/1 system-ui;flex:0 0 44px;height:44px;padding:0}.swap:active{background:#ddac66}input:checked~.swap{opacity:.4}
   @media(max-width:500px){.task{gap:8px;padding:11px}.task img{width:46px;height:46px}}
   @media print{.swap,form,footer{display:none}}
-  </style><header><h1>The Daily</h1>${esc(rows[1].getText())}<progress></progress><div id="count"></div></header>
+  .mast,.towns{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mast h1{font-size:clamp(30px,9vw,44px)}
+  #locate{padding:0;display:grid;place-items:center;width:46px;height:46px;flex:none;color:#ffda91;border:1px solid #ffffff42;background:#ffffff14}
+  #locate[aria-expanded="true"]{background:#ffda91;color:#18493d}
+  #places{margin-top:15px;padding-top:8px;border-top:1px solid #ffffff40}
+  #places button,#town{border:none;border-radius:12px;padding:10px 8px;min-height:44px;margin:5px 0;background:#f7f4ed;color:#18493d;width:100%;font-size:16px}
+  #places .towns button{flex:1;font-size:15px}
+  #places #here{background:#ffda91}
+  #places #resetTown{background:transparent;color:white;text-decoration:underline}
+  #town{flex:3;min-width:0}
+  #places small,#placeStatus{display:block;color:#f6e6c8;font-size:14px}
+  #placeStatus:not(:empty){margin-top:8px}
+  #localWeather{background:white;padding:13px 15px;border-radius:12px;margin-top:12px}
+  #localWeather p{margin:2px 0}
+  @media print{#places,#locate,#placeStatus{display:none}}
+  </style><header><div class="mast"><h1>The Daily</h1><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
+  <div id="edition">${esc(rows[1].getText())}</div>
+  <div id="places" hidden>
+    <button id="here">Use current location</button>
+    <div class="towns"><button id="de">Newark, DE</button><button id="md">Frederick, MD</button></div>
+    <div class="towns"><input type="search" id="town" placeholder="City or ZIP" aria-label="City or ZIP" maxlength="70"><button id="findTown">Find</button></div>
+    <div id="matches"></div>
+    <small>Weather on this device only. Open-Meteo receives your approximate area or search.</small>
+    <button id="resetTown">Use daily default</button>
+  </div>
+  <div id="placeStatus" role="status"></div><progress></progress><div id="count"></div></header>
   ${date===today?'':'<p>Showing an earlier edition. Refresh after the next update.</p>'}
+  <div id="localWeather" hidden aria-live="polite"><p id="wx"></p><p id="sun"></p><small><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></div>
   ${html}<footer><div role="status" id="msg"></div><a href="https://chatgpt.com/" target="_blank">Open ChatGPT</a> <a target="_blank" href="https://docs.google.com/document/d/${plannerId}/edit">Print edition</a></footer>
   <script>
   const form=document.querySelector('#reply');
@@ -128,7 +154,7 @@ function doGet() {
       }).withFailureHandler(()=>finish('Save unconfirmed. Try again.')).saveFeedback(id,form.dataset.version,notes.value);
     };
   }
-  const checks=[...document.querySelectorAll('input')];
+  const checks=[...document.querySelectorAll('input[type=checkbox]')];
   function update(){const n=checks.filter(c=>c.checked).length;document.querySelector('progress').value=n/(checks.length||1);document.querySelector('#count').textContent=n+' of '+checks.length+' done'}
   update();
   for(const c of checks)c.onchange=()=>{
@@ -164,6 +190,72 @@ function doGet() {
       update();finish('Swapped · Tap again for another option.');
     }).refreshTask(c.dataset.id);
   });
+  (function(){
+    const el=id=>document.getElementById(id),arrow=el('locate'),panel=el('places'),notice=el('placeStatus'),edition=el('edition'),original=edition.textContent,box=el('localWeather'),key='daily.weather.v1';
+    const de=['Newark, DE',39.68,-75.75],md=['Frederick, MD',39.41,-77.41];
+    let seq=0;
+    function open(on){panel.hidden=!on;arrow.setAttribute('aria-expanded',String(on))}
+    arrow.onclick=()=>{seq++;notice.textContent='';open(panel.hidden)};
+    function defaults(){
+      edition.textContent=original;box.hidden=true;
+      document.querySelectorAll('.editionWeather').forEach(p=>p.hidden=false);
+    }
+    el('resetTown').onclick=()=>{seq++;defaults();try{localStorage.removeItem(key)}catch(e){}notice.textContent='';open(false)};
+    async function get(url){
+      const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
+      try{const r=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(timer)}
+    }
+    function clock(t){if(!t)return 'unavailable';const h=Number(t.slice(11,13));return (h%12||12)+t.slice(13,16)+(h<12?' AM':' PM')}
+    async function forecast(place,restore=false){
+      const [label,lat,lon]=place,id=++seq;
+      if(typeof label!=='string'||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+      notice.textContent='Updating weather…';
+      try{
+        const query=new URLSearchParams({latitude:lat,longitude:lon,timezone:'auto',forecast_days:1,temperature_unit:'fahrenheit',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'});
+        const data=await get('https://api.open-meteo.com/v1/forecast?'+query);
+        if(id!==seq)return;
+        const d=data.daily,high=d.temperature_2m_max[0],low=d.temperature_2m_min[0],rain=d.precipitation_probability_max[0],v=d.weather_code[0];
+        if(!Number.isFinite(high)||!Number.isFinite(low)||!d.time[0])throw Error();
+        const summary=v==null?'Forecast':v===0?'☀️ Clear':v<3?'🌤️ Partly cloudy':v===3?'☁️ Overcast':v<50?'🌫️ Fog':v<60?'🌦️ Drizzle':v<70?'🌧️ Rain':v<80?'🌨️ Snow':v<83?'🌦️ Showers':v<90?'🌨️ Snow showers':'⛈️ Thunderstorms';
+        el('wx').textContent=summary+' · High '+Math.round(high)+'°F · Low '+Math.round(low)+'°F';
+        el('sun').textContent='Precipitation '+(Number.isFinite(rain)?rain+'%':'unavailable')+' · Sunrise '+clock(d.sunrise[0])+' · Sunset '+clock(d.sunset[0]);
+        el('wxDay').textContent=d.time[0]+' · Local time · ';
+        edition.textContent=original.split('|')[0].trim()+' | '+label;
+        document.querySelectorAll('.editionWeather').forEach(p=>p.hidden=true);
+        box.hidden=false;notice.textContent='';open(false);
+        try{localStorage.setItem(key,JSON.stringify(place))}catch(e){notice.textContent='Location set for this visit.'}
+      }catch(e){if(id===seq)notice.textContent='Couldn’t get the forecast for '+label+'. Showing the previous forecast.'}
+    }
+    el('de').onclick=()=>forecast(de);el('md').onclick=()=>forecast(md);
+    el('here').onclick=()=>{
+      const id=++seq;
+      notice.textContent='Finding your location…';
+      const fallback=()=>{if(id===seq)notice.textContent='Location unavailable. Choose a city or enter a ZIP.'};
+      try{navigator.geolocation.getCurrentPosition(({coords})=>{
+        if(id!==seq)return;
+        const lat=Math.round(coords.latitude*10)/10,lon=Math.round(coords.longitude*10)/10;
+        const near=[de,md].find(p=>Math.hypot(lat-p[1],lon-p[2])<0.15);
+        forecast(near||['Current area',lat,lon]);
+      },fallback,{enableHighAccuracy:false,maximumAge:60000,timeout:9000})}catch(e){fallback()}
+    };
+    el('findTown').onclick=async()=>{
+      const id=++seq,q=el('town').value.trim(),results=el('matches');
+      results.replaceChildren();
+      if(q.length<2){notice.textContent='Enter a city or ZIP.';return}
+      notice.textContent='Looking up cities…';
+      try{
+        const data=await get('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name='+encodeURIComponent(q));
+        if(id!==seq)return;
+        notice.textContent=data.results?.length?'Choose your city.':'No match. Try just the city name.';
+        for(const r of data.results||[]){
+          const b=document.createElement('button');b.textContent=[r.name,r.admin1,r.country_code].filter(Boolean).join(', ');
+          b.onclick=()=>forecast([b.textContent,r.latitude,r.longitude]);results.appendChild(b);
+        }
+      }catch(e){if(id===seq)notice.textContent='City search unavailable. Try a quick pick.'}
+    };
+    el('town').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('findTown').click()}};
+    try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))forecast(saved,true)}catch(e){}
+  })();
   </script>`).setTitle('The Daily').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 
@@ -212,7 +304,7 @@ function tasks_(rows){
     const label=pick?pick[0]:title,id=pick?hash_(slot+'|'+label):slot;
     const old=section==='READING, CREATIVITY & MUSIC'&&date==='Monday, December 28, 2026'?hash_(date+'|READING, PHOTOGRAPHY & MUSIC|'+raw):slot;
     const done=!!(all[id]||(!pick&&all[old]));
-    const group=group_(title,section);
+    const group=/SCHEDULE|PRIORIT/.test(section)?'':group_(title,section);
     const entry={date,section,slot,id,old,title,label,done,group,i};
     items.push(entry);
     if(pick){
