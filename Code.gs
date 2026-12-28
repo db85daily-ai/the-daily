@@ -45,7 +45,15 @@ function doGet() {
   const today = Utilities.formatDate(new Date(),'America/New_York','EEEE, MMMM d, yyyy');
   const items=loadTasks_(rows);
   let html='', section='', cover='', weather='', solar='';
-  let reading=reading_();
+  // Keep the source headings and row indexes stable for logged tasks and swaps.
+  const enrichment=new Set(['NATURE','CONNECTION & GENEROSITY','READING, CREATIVITY & MUSIC','LIFE ENRICHMENT']);
+  let lifeShown=false,reading=reading_();
+  function startLife(){
+    if(!lifeShown){html+='<h2>LIFE ENRICHMENT</h2>';lifeShown=true}
+  }
+  function addDante(){
+    if(reading){startLife();html+=reading;reading=''}
+  }
   const workout=workout_(rows);
   for (let i=2;i<=rows.length;i++) {
     if(workout&&i===workout.end)html+=`<form id="reply" data-version="${workout.version}">
@@ -53,12 +61,13 @@ function doGet() {
       <textarea id="notes" rows="3" maxlength="2000" required placeholder="Which workout? Include minutes, sets, reps, weight, effort (1–10) and how you felt."></textarea>
       <button type="submit">Save feedback</button> <span role="status"></span>
     </form>`;
-    if(i===rows.length||rows[i].getText().trim()==='EVENING'){html+=reading;reading=''}
+    if(i===rows.length||rows[i].getText().trim()==='EVENING')addDante();
     if(i===rows.length)break;
     const p=rows[i];
     const t=p.editAsText(), raw=t.getText();
     if (/^[A-Z &,]+$/.test(raw)) {
       section=raw;
+      if(enrichment.has(raw)){startLife();continue}
       html+=raw==='MOVEMENT & RECOVERY'?'<h2 class="exerciseHead">MOVEMENT &amp; RECOVERY</h2>':'<h2>'+esc(raw)+'</h2>';
       continue;
     }
@@ -90,8 +99,12 @@ function doGet() {
         html+='<div class="task exercise" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(item.label)+'" data-id="'+id+'" '+(item.done?'checked':'')+'><strong>'+name+'</strong><span>'+detail+'</span>'+swap+'</div>';
         cover='';continue;
       }
-      if(section==='NATURE')line=line.replace(/^Nature:\s*/i,'');
+      if(enrichment.has(section)){
+        const label=({nature:'Nature',connect:'Connection',give:'Generosity',read:'Reading',idea:'Concept',creative:'Creative practice',album:'Album'})[item.group];
+        if(label)line='<small class="lifeLabel">'+label+'</small>'+line.replace(/^(Nature|Connect|Generosity|Read|Concept|Creative|Album):\s*/i,'');
+      }
       html+='<div class="task" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(raw.slice(1))+'" data-id="'+id+'" '+(item.done?'checked':'')+'>'+cover+'<span>'+line+'</span>'+swap+'</div>';
+      if(enrichment.has(section)&&item.group==='read')addDante();
       cover='';
     } else {
       if(/^(Weather|Forecast|Precipitation)\b/i.test(raw.trim()))weather+=(weather?' ':'')+line;
@@ -110,6 +123,7 @@ function doGet() {
   form{padding:15px;background:#e6eee9;border-radius:14px;margin:10px 0}label{font-weight:600}
   textarea{display:block;width:100%;font:16px/1.4 system-ui;margin:8px 0 12px;padding:10px;border:1px solid #82998e;border-radius:8px;resize:vertical}
   button{font:600 16px system-ui;color:white;background:#18493d;border:0;border-radius:24px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.6}form span{font-size:14px}
+  .lifeLabel{display:block;color:#376b59;font:700 11px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
   .task>span{flex:1;min-width:0;overflow-wrap:anywhere}.swap{margin-left:auto;background:#e6eee9;color:#18493d;font:25px/1 system-ui;flex:0 0 44px;height:44px;padding:0}.swap:active{background:#ddac66}input:checked~.swap{opacity:.4}
   @media(max-width:500px){.task{gap:8px;padding:11px}.task img{width:46px;height:46px}}
   @media print{.swap,form,footer{display:none}}
@@ -456,7 +470,7 @@ function canto_(number,done) {
   const page='https://digitaldante.columbia.edu/dante/divine-comedy/'+path+'/'+path+'-'+(number===36?'2-2':n)+'/';
   const text='https://www.gutenberg.org/files/1004/1004-h/1004-h.htm#Canto'+'I'.repeat(part+1)+'.'+roman;
   const title=name+' · Canto '+roman;
-  return '<h2>THE DIVINE COMEDY · '+number+' OF 100</h2><div class="task"><input type="checkbox" aria-label="Mark '+title+' as read" data-canto="'+number+'" '+(done?'checked':'')+'><div><a target="_blank" rel="noopener" href="'+page+'">'+title+'</a><br><small>Digital Dante · <a target="_blank" rel="noopener" href="'+text+'">Longfellow translation</a></small><br><small id="reading" role="status">'+readingHint_(number,done)+'</small></div></div>';
+  return '<div class="task"><input type="checkbox" aria-label="Mark '+title+' as read" data-canto="'+number+'" '+(done?'checked':'')+'><div><small class="lifeLabel">Dante · The Divine Comedy</small><a target="_blank" rel="noopener" href="'+page+'">'+title+'</a><br><small>Digital Dante · <a target="_blank" rel="noopener" href="'+text+'">Longfellow translation</a></small><br><small id="reading" role="status">'+readingHint_(number,done)+'</small></div></div>';
 }
 function readingHint_(n,done){
   return !done?'Check when read to advance tomorrow.':n===100?'Complete · All 100 cantos read.':'Read · Next canto tomorrow.';
