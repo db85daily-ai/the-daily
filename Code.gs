@@ -44,7 +44,7 @@ function doGet() {
   const date = rows[1].getText().split('|')[0].trim();
   const today = Utilities.formatDate(new Date(),'America/New_York','EEEE, MMMM d, yyyy');
   const items=loadTasks_(rows);
-  let html='', section='', cover='';
+  let html='', section='', cover='', weather='', solar='';
   let reading=reading_();
   const workout=workout_(rows);
   for (let i=2;i<=rows.length;i++) {
@@ -59,7 +59,7 @@ function doGet() {
     const t=p.editAsText(), raw=t.getText();
     if (/^[A-Z &,]+$/.test(raw)) {
       section=raw;
-      html+=raw==='MOVEMENT & RECOVERY'?'<h2 class="exerciseHead">MOVEMENT &amp; RECOVERY <small id="exerciseCount" aria-live="polite"></small></h2>':'<h2>'+esc(raw)+'</h2>';
+      html+=raw==='MOVEMENT & RECOVERY'?'<h2 class="exerciseHead">MOVEMENT &amp; RECOVERY</h2>':'<h2>'+esc(raw)+'</h2>';
       continue;
     }
     const task=/^☐/.test(raw);
@@ -94,8 +94,9 @@ function doGet() {
       html+='<div class="task" data-row="'+i+'" data-slot="'+item.slot+'"><input type="checkbox" aria-label="'+esc(raw.slice(1))+'" data-id="'+id+'" '+(item.done?'checked':'')+'>'+cover+'<span>'+line+'</span>'+swap+'</div>';
       cover='';
     } else {
-      const icon=/^Weather/i.test(raw)?(/snow/i.test(raw)?'❄️ ':/rain and|showers|rainy/i.test(raw)?'🌧️ ':/sunny/i.test(raw)?'☀️ ':'🌤️ '):'';
-      html+='<p'+(/^(Weather|Forecast|Sunrise|Sunset|Precipitation)\b/i.test(raw.trim())?' class="editionWeather"':'')+'>'+icon+line+'</p>';
+      if(/^(Weather|Forecast|Precipitation)\b/i.test(raw.trim()))weather+=(weather?' ':'')+line;
+      else if(/^(Sunrise|Sunset)\b/i.test(raw.trim()))solar+=(solar?' ':'')+line;
+      else html+='<p>'+line+'</p>';
     }
   }
   return HtmlService.createHtmlOutput(`<!doctype html><style>
@@ -104,7 +105,7 @@ function doGet() {
   h2{font:700 13px system-ui;letter-spacing:1.5px;color:#86502a;margin:28px 0 10px}
   .task{background:white;display:flex;align-items:center;gap:12px;margin:6px 0;padding:13px;border-radius:12px}
   input{width:24px;height:24px;flex:none;accent-color:#205744}input:checked~span{opacity:.6;text-decoration:line-through}
-  a{color:#186451}img{border-radius:8px}progress{width:100%;accent-color:#ddac66}footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:#f7f4ed}
+  a{color:#186451}img{border-radius:8px}footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:#f7f4ed}
   footer a{display:inline-block;padding:10px 20px;border-radius:24px;background:#18493d;color:white;text-decoration:none}
   form{padding:15px;background:#e6eee9;border-radius:14px;margin:10px 0}label{font-weight:600}
   textarea{display:block;width:100%;font:16px/1.4 system-ui;margin:8px 0 12px;padding:10px;border:1px solid #82998e;border-radius:8px;resize:vertical}
@@ -124,11 +125,21 @@ function doGet() {
   #town{flex:3;min-width:0}
   #places small,#placeStatus{display:block;color:#f6e6c8;font-size:14px}
   #placeStatus:not(:empty){margin-top:8px}
-  #localWeather{background:white;padding:13px 15px;border-radius:12px;margin-top:12px}
-  #localWeather p{margin:2px 0}
+  header{padding:20px 20px 0;overflow:hidden;background:linear-gradient(118deg,#194e40,#123d36)}
+  .mast h1{margin:0}#edition{font-size:15px;color:#d6e8df;margin:3px 0 14px}
+  header a{color:#ffda91;text-underline-offset:3px}
+  .conditions{border-top:1px solid #ffffff32;padding:12px 0 4px;display:flex;align-items:center;gap:12px;font:500 16px/1.45 system-ui}
+  #symbol{width:clamp(52px,16vw,82px);flex:none}
+  .hills{width:100%;display:block;height:54px;margin:0}
+  .sky{margin:0 -20px}.conditions{margin:0 20px}
+  .astro{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;background:#123e34;padding:0 0 16px;font:600 11px/1.35 system-ui;color:#c5ded1;text-transform:uppercase;letter-spacing:1px}
+  .astro svg{display:block;width:34px;height:29px;margin:-21px auto 5px;position:relative}
+  .astro b{display:block;font:500 clamp(13px,3.7vw,17px)/1.25 system-ui;color:#fff5dd;letter-spacing:0;text-transform:none;margin-top:4px}
+  #solarText:not(:empty),#localWeather{padding:5px 0 12px;font-size:13px}
+  @media(max-width:420px){.conditions{font-size:15px;gap:8px}#edition{font-size:14px}.astro b{padding:0 3px}}
+  @media print{header,.astro{background:white;color:black}header a,.astro b,#edition{color:black}.hills,#symbol,.astro svg{display:none}}
   @media print{#places,#locate,#placeStatus{display:none}}
   .exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  #exerciseCount{flex:none;color:#18493d;background:#e6eee9;padding:5px 10px;border-radius:16px;letter-spacing:0;font-size:13px}
   .task.exercise{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:2px 10px;padding:9px 14px 15px;border-left:4px solid #d7a052;margin:9px 0}
   .exercise strong{font:700 clamp(16px,4.7vw,19px)/1.2 system-ui;color:#18493d}
   .exercise .sessionMeta{display:block;font-weight:600;color:#86502a;font-size:14px;margin:3px 0 5px}
@@ -149,9 +160,35 @@ function doGet() {
     <small>Weather on this device only. Open-Meteo receives your approximate area or search.</small>
     <button id="resetTown">Use daily default</button>
   </div>
-  <div id="placeStatus" role="status"></div><progress></progress><div id="count"></div></header>
+  <div id="placeStatus" role="status"></div>
+  <div class="sky">
+    <div class="conditions">
+      <svg id="symbol" viewBox="0 0 80 76" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3">
+        <g id="shine" stroke="#ffd38b"><circle cx="38" cy="32" r="14" fill="#ffd38b"/><path d="M38 6v5m0 42v5M12 32h5m42 0h5M20 14l4 4m28 28 4 4M20 50l4-4m28-28 4-4"/></g>
+        <path id="cloud" fill="#e4f2ea" d="M21 51a12 12 0 1 1 2-24 19 19 0 0 1 36 5 10 10 0 1 1 1 19Z"/>
+        <path id="rain" stroke="#94d8e1" d="M25 57l-4 8m18-8-6 13m20-13-4 8"/>
+        <path id="bolt" fill="#ffd38b" d="M39 41h10l-8 12h7L30 73l6-15h-7Z"/>
+        <path id="fog" stroke="#bbd7ce" d="M12 58h43m-28 8h40"/>
+        <g id="snow" fill="white"><circle cx="22" cy="60" r="2.6"/><circle cx="37" cy="67" r="2.6"/><circle cx="51" cy="60" r="2.6"/></g>
+      </svg>
+      <div id="forecastText">${weather || 'Forecast unavailable'}</div>
+    </div>
+    <svg class="hills" viewBox="0 0 340 54" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 27Q33 10 78 32T162 33Q215 11 244 28T340 13V54H0Z" fill="#34735e"/>
+      <path d="M0 34Q36 29 78 42T153 41Q222 25 279 38T340 31V54H0Z" fill="#215744"/>
+      <path d="M0 45Q49 34 119 47T255 44L340 33V54H0Z" fill="#123e34"/>
+      <path d="M55 48Q116 -34 177 48" fill="none" stroke="#ffd999" stroke-dasharray="3 3" stroke-width="1.3"/>
+      <path d="M245 16h8m-4-4v8m60 5h5m-2-3v6" stroke="#ffffdc"/>
+    </svg>
+    <div class="astro">
+      <div><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20h28M7 17a9 9 0 0 1 18 0" stroke="#ffcf83" stroke-width="2" fill="#ffcf83"/><path d="M16 12V2m-4 4 4-4 4 4" fill="none" stroke="#fff3ca" stroke-width="2"/></svg>Sunrise<b id="rise">—</b></div>
+      <div><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20h28M7 17a9 9 0 0 1 18 0" stroke="#ffa775" stroke-width="2" fill="#ffa775"/><path d="M16 1v10m-4-4 4 4 4-4" fill="none" stroke="#fff3ca" stroke-width="2"/></svg>Sunset<b id="set">—</b></div>
+      <div><svg viewBox="-15 -15 30 30" aria-hidden="true"><circle r="13" fill="#14322f" stroke="#d3e2d7"/><path id="lit" fill="#ffedc7"/></svg>Moon<b id="phase">—</b></div>
+    </div>
+  </div>
+  <div id="solarText">${solar}</div>
+  <div id="localWeather" hidden aria-live="polite"><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div></header>
   ${date===today?'':'<p>Showing an earlier edition. Refresh after the next update.</p>'}
-  <div id="localWeather" hidden aria-live="polite"><p id="wx"></p><p id="sun"></p><small><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></div>
   ${html}<footer><div role="status" id="msg"></div><a href="https://chatgpt.com/" target="_blank">Open ChatGPT</a> <a target="_blank" href="https://docs.google.com/document/d/${plannerId}/edit">Print edition</a></footer>
   <script>
   const form=document.querySelector('#reply');
@@ -176,20 +213,15 @@ function doGet() {
     };
   }
   const checks=[...document.querySelectorAll('input[type=checkbox]')];
-  function update(){
-    const meter=document.getElementById('exerciseCount'),moves=checks.filter(c=>c.closest('.exercise'));
-    if(meter)meter.textContent=moves.filter(c=>c.checked).length+' / '+moves.length;
-    const n=checks.filter(c=>c.checked).length;document.querySelector('progress').value=n/(checks.length||1);document.querySelector('#count').textContent=n+' of '+checks.length+' done'}
-  update();
   for(const c of checks)c.onchange=()=>{
-    const msg=document.querySelector('#msg');c.disabled=true;update();msg.textContent='Saving…';
+    const msg=document.querySelector('#msg');c.disabled=true;msg.textContent='Saving…';
     if(c.dataset.canto){
       google.script.run.withSuccessHandler(hint=>{
         c.disabled=false;msg.textContent='Saved';document.querySelector('#reading').textContent=hint;
-      }).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;update();msg.textContent='Refresh to check your reading progress.'}).saveCanto(Number(c.dataset.canto),c.checked);
+      }).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;msg.textContent='Refresh to check your reading progress.'}).saveCanto(Number(c.dataset.canto),c.checked);
       return;
     }
-    google.script.run.withSuccessHandler(()=>{c.disabled=false;msg.textContent='Saved'}).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;update();msg.textContent='Could not save. Try again.'}).saveTask(c.dataset.id,c.checked);
+    google.script.run.withSuccessHandler(()=>{c.disabled=false;msg.textContent='Saved'}).withFailureHandler(()=>{c.checked=!c.checked;c.disabled=false;msg.textContent='Could not save. Try again.'}).saveTask(c.dataset.id,c.checked);
   };
   let swapping=false;
   document.addEventListener('click',e=>{
@@ -211,7 +243,7 @@ function doGet() {
         if(!form.querySelector('textarea').value.trim())form.dataset.version=doc.querySelector('#reply').dataset.version;
         else form.querySelector('span').textContent='Workout changed. Copy your draft and reload before submitting.';
       }
-      update();finish('Swapped · Tap again for another option.');
+      finish('Swapped · Tap again for another option.');
     }).refreshTask(c.dataset.id);
   });
   (function(){
@@ -220,9 +252,33 @@ function doGet() {
     let seq=0;
     function open(on){panel.hidden=!on;arrow.setAttribute('aria-expanded',String(on))}
     arrow.onclick=()=>{seq++;notice.textContent='';open(panel.hidden)};
+    const weather=el('forecastText'),solar=el('solarText'),baseWeather=weather.innerHTML;
+    function drawSky(day,rise,set){
+      const wx=weather.textContent.toLowerCase();
+      const snow=/snow|flurr|sleet/.test(wx),storm=/thunder|storm/.test(wx),rain=/rain|drizzle|shower/.test(wx.replace(/rain chance[^.]*|chance of rain[^.]*/g,''));
+      const fog=/fog|mist|haze/.test(wx),sunny=/clear|sunny|sunshine|partly/.test(wx);
+      const show=(id,on)=>el(id).style.display=on?'':'none';
+      show('cloud',/cloud|overcast/.test(wx)||rain||snow||storm||fog||/partly/.test(wx));
+      show('shine',sunny);show('snow',snow);show('bolt',storm);show('rain',rain&&!snow&&!storm);show('fog',fog);
+      show('symbol',sunny||snow||storm||rain||fog||/cloud|overcast/.test(wx));
+      el('rise').textContent=rise||'—';el('set').textContent=set||'—';
+      const t=Date.parse(day);
+      if(!Number.isFinite(t)){el('phase').textContent='—';el('lit').removeAttribute('d');return}
+      // Approximate local-day lunar phase from a reference new moon.
+      const age=(t+43200000-Date.UTC(2000,0,6,18,14))/86400000/29.530588853;
+      const phase=age-Math.floor(age),c=Math.cos(2*Math.PI*phase),side=phase<0.5?1:0;
+      el('phase').textContent=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'][Math.round(phase*8)%8];
+      el('lit').setAttribute('d','M0 -13 A13 13 0 0 '+side+' 0 13 A'+Math.abs(c*13)+' 13 0 0 '+(c<0?side:1-side)+' 0 -13Z');
+    }
+    function editionSky(){
+      const src=solar.textContent,read=name=>(src.match(new RegExp(name+'[^0-9]*([0-9]{1,2}:[0-9]{2} *(?:am|pm)?)','i'))||[])[1];
+      const rise=read('sunrise'),set=read('sunset');
+      solar.hidden=!!(rise&&set);drawSky(original.split('|')[0].trim(),rise,set);
+    }
+    editionSky();
     function defaults(){
       edition.textContent=original;box.hidden=true;
-      document.querySelectorAll('.editionWeather').forEach(p=>p.hidden=false);
+      weather.innerHTML=baseWeather;editionSky();
     }
     el('resetTown').onclick=()=>{seq++;defaults();try{localStorage.removeItem(key)}catch(e){}notice.textContent='';open(false)};
     async function get(url){
@@ -241,11 +297,11 @@ function doGet() {
         const d=data.daily,high=d.temperature_2m_max[0],low=d.temperature_2m_min[0],rain=d.precipitation_probability_max[0],v=d.weather_code[0];
         if(!Number.isFinite(high)||!Number.isFinite(low)||!d.time[0])throw Error();
         const summary=v==null?'Forecast':v===0?'☀️ Clear':v<3?'🌤️ Partly cloudy':v===3?'☁️ Overcast':v<50?'🌫️ Fog':v<60?'🌦️ Drizzle':v<70?'🌧️ Rain':v<80?'🌨️ Snow':v<83?'🌦️ Showers':v<90?'🌨️ Snow showers':'⛈️ Thunderstorms';
-        el('wx').textContent=summary+' · High '+Math.round(high)+'°F · Low '+Math.round(low)+'°F';
-        el('sun').textContent='Precipitation '+(Number.isFinite(rain)?rain+'%':'unavailable')+' · Sunrise '+clock(d.sunrise[0])+' · Sunset '+clock(d.sunset[0]);
+        weather.textContent=summary.replace(/^[^a-z]+/i,'')+' · High '+Math.round(high)+'°F · Low '+Math.round(low)+'°F';
+        weather.textContent+=' · Precipitation '+(Number.isFinite(rain)?rain+'%':'unavailable');
         el('wxDay').textContent=d.time[0]+' · Local time · ';
         edition.textContent=original.split('|')[0].trim()+' | '+label;
-        document.querySelectorAll('.editionWeather').forEach(p=>p.hidden=true);
+        solar.hidden=true;drawSky(d.time[0],clock(d.sunrise[0]),clock(d.sunset[0]));
         box.hidden=false;notice.textContent='';open(false);
         try{localStorage.setItem(key,JSON.stringify(place))}catch(e){notice.textContent='Location set for this visit.'}
       }catch(e){if(id===seq)notice.textContent='Couldn’t get the forecast for '+label+'. Showing the previous forecast.'}
