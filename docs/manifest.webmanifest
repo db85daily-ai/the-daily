@@ -7,13 +7,13 @@
   "theme_color": "#18493d",
   "icons": [
     {
-      "src": "swift.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "swift-original-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "swift-512.png",
+      "src": "swift-original-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
