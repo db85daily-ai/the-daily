@@ -230,8 +230,32 @@ function storeTasks(next){
  try{localStorage.setItem(tasksKey,JSON.stringify(next));tasks=next;drawTasks();return true}
  catch{message('Could not save this list on your device.');drawTasks();return false}
 }
+function offerTasks(){
+ if(!location.hash.startsWith('#tasks='))return;
+ const titles=new URLSearchParams(location.hash.slice(1)).get('tasks').split('|').map(x=>x.trim()).filter(x=>x&&x.length<=240).slice(0,30);
+ const seen=new Set(tasks.map(t=>t.title.trim().toLowerCase()));
+ const additions=[];
+ for(const title of titles){
+  const key=title.toLowerCase();
+  if(!seen.has(key)){seen.add(key);additions.push({title,done:''})}
+ }
+ const clear=()=>history.replaceState(null,'',location.pathname+location.search);
+ if(!additions.length){clear();message('No new tasks to add.');return}
+ const panel=document.createElement('div');
+ panel.style.cssText='grid-column:1/-1;font:14px/1.5 system-ui;padding:8px 0';
+ panel.innerHTML='<ul style="margin:0 0 8px;padding-left:20px;overflow-wrap:anywhere">'+additions.map(t=>'<li>'+esc(t.title)+'</li>').join('')+'</ul><button type="button">Add '+additions.length+' task'+(additions.length===1?'':'s')+'</button> <button type="button" style="background:#e6eee9;color:#18493d">Cancel</button>';
+ const close=()=>{clear();panel.remove()};
+ panel.firstElementChild.nextElementSibling.onclick=()=>{
+  const fresh=additions.filter(a=>!tasks.some(t=>t.title.trim().toLowerCase()===a.title.toLowerCase()));
+  if(storeTasks([...tasks,...fresh]))close()
+ };
+ panel.lastElementChild.onclick=close;
+ $('todos').append(panel);
+ $('todos').scrollIntoView({block:'nearest'})
+}
 function setupForms(){
  drawTasks();
+ offerTasks();
  $('todos').onsubmit=e=>{e.preventDefault();const title=$('newTask').value.trim();if(title&&storeTasks([...tasks,{title,done:''}]))$('newTask').value=''};
  $('taskList').onchange=e=>{e.stopPropagation();const i=Number(e.target.dataset.todo);storeTasks(tasks.map((t,j)=>i===j?{...t,done:e.target.checked?day:''}:t))};
  $('taskList').onclick=e=>{const b=e.target.closest('[data-remove]');if(b)storeTasks(tasks.filter((_,i)=>i!==Number(b.dataset.remove)))};
