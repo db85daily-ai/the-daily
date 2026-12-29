@@ -106,7 +106,7 @@ window.dailySheets=function(){
 
 "use strict";
 (async function(){
-const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ8qmQ5GBnJ9shOYGE"},{"title":"The Universe Smiles Upon You — Khruangbin (2015)","id":"2OPcQNLP8DQVumD8kBRAH3"},{"title":"The Dark Side of the Moon — Pink Floyd (1973)","id":"4LH4d3cOWNNsVw41Gqt2kv"},{"title":"Random Access Memories — Daft Punk (2013)","id":"4m2880jivSbbyEGAKfITCa"},{"title":"Ladies of the Canyon — Joni Mitchell (1970)","id":"7JOdtLDLyXJIppDRB7kxr9"},{"title":"Songs in the Key of Life — Stevie Wonder (1976)","id":"6YUCc2RiXcEKS9ibuZxjt0"},{"title":"Is This It — The Strokes (2001)","id":"3EeZu1PTUY341mnNEiyiYl"},{"title":"A Love Supreme — John Coltrane (1965)","id":"5mHaZSJyH9DJcOlq1HVsjh"},{"title":"Lemonade — Beyoncé (2016)","id":"4X6b6POxbjX9inC7TWQd54"},{"title":"Nevermind — Nirvana (1991)","id":"5fftlCplrjhybPtzWNFjpA"},{"title":"Abbey Road — The Beatles (1969)","id":"0ETFjACtuP2ADo6LFhL6HN"},{"title":"To Pimp a Butterfly — Kendrick Lamar (2015)","id":"6w7lqIsvDPgTChMrPw5oIL"},{"title":"Rumours — Fleetwood Mac (1977)","id":"1bt6q2SruMsBtcerNVtpZB"},{"title":"Thriller — Michael Jackson (1982)","id":"6JwMaTXGhIORvOXpOotryr"},{"title":"In Rainbows — Radiohead (2007)","id":"7eyQXxuf2nGj9d2367Gi5f"},{"title":"What’s Going On — Marvin Gaye (1971)","id":"2v6ANhWhZBUKkg6pJJBs3B"},{"title":"The Rise and Fall of Ziggy Stardust and the Spiders from Mars — David Bowie (1972)","id":"48D1hRORqJq52qsnUYZX56"}],"nature":["Sketch the outline of a tree.","Look for a bird and note how it moves."],"read":["On attention and the world we see","How to Stop Waiting and Start Living: A Jolt from Henry James","What’s your perspective?"],"creative":["Play a short melody and vary its rhythm.","Photograph a reflection."],"mind":["Pause for one quiet minute.","Name five colors around you."],"joy":["Make time for a favorite film.","Pick a book for tonight."]};
+const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ8qmQ5GBnJ9shOYGE"},{"title":"The Universe Smiles Upon You — Khruangbin (2015)","id":"2OPcQNLP8DQVumD8kBRAH3"},{"title":"The Dark Side of the Moon — Pink Floyd (1973)","id":"4LH4d3cOWNNsVw41Gqt2kv"},{"title":"Random Access Memories — Daft Punk (2013)","id":"4m2880jivSbbyEGAKfITCa"},{"title":"Ladies of the Canyon — Joni Mitchell (1970)","id":"7JOdtLDLyXJIppDRB7kxr9"},{"title":"Songs in the Key of Life — Stevie Wonder (1976)","id":"6YUCc2RiXcEKS9ibuZxjt0"},{"title":"Is This It — The Strokes (2001)","id":"3EeZu1PTUY341mnNEiyiYl"},{"title":"A Love Supreme — John Coltrane (1965)","id":"5mHaZSJyH9DJcOlq1HVsjh"},{"title":"Lemonade — Beyoncé (2016)","id":"4X6b6POxbjX9inC7TWQd54"},{"title":"Nevermind — Nirvana (1991)","id":"5fftlCplrjhybPtzWNFjpA"},{"title":"Abbey Road — The Beatles (1969)","id":"0ETFjACtuP2ADo6LFhL6HN"},{"title":"To Pimp a Butterfly — Kendrick Lamar (2015)","id":"6w7lqIsvDPgTChMrPw5oIL"},{"title":"Rumours — Fleetwood Mac (1977)","id":"1bt6q2SruMsBtcerNVtpZB"},{"title":"Thriller — Michael Jackson (1982)","id":"6JwMaTXGhIORvOXpOotryr"},{"title":"In Rainbows — Radiohead (2007)","id":"7eyQXxuf2nGj9d2367Gi5f"},{"title":"What’s Going On — Marvin Gaye (1971)","id":"2v6ANhWhZBUKkg6pJJBs3B"},{"title":"The Rise and Fall of Ziggy Stardust and the Spiders from Mars — David Bowie (1972)","id":"48D1hRORqJq52qsnUYZX56"}],"nature":["Sketch the outline of a tree.","Look for a bird and note how it moves."],"read":["On attention and the world we see","How to Stop Waiting and Start Living: A Jolt from Henry James","What’s your perspective?"],"creative":["Play a short melody and vary its rhythm.","Photograph a reflection."],"mind":["Pause for one quiet minute.","Name five colors around you."],"joy":[]};
   const knownArt={
     '4LH4d3cOWNNsVw41Gqt2kv':'https://cdn.mos.cms.futurecdn.net/r8ZkXfg2EE9RuQF2VngxfZ.jpg',
     '1weenld61qoidwYuZ1GESA':'https://www.dutchvinyl.com.au/cdn/shop/files/888751119215_k75mqZX_1200x1200.webp?v=1772106079',
@@ -214,7 +214,7 @@ function save(event,extra={}){
 function workouts(){
  return '<h2>MOVEMENT &amp; RECOVERY</h2>'+exercises.map(k=>typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>').join('')
 }
-const labels={conditioning:'Cardio',lifting:'Strength & Core',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Look forward to',album:'Album'};
+const labels={conditioning:'Cardio',lifting:'Strength & Core',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Cult classic',album:'Album'};
 const exercises=['conditioning','lifting','flexibility'], state={};
 function guide(t){
  let parts=[String(t)], keys=Object.keys(data.guides||{}).sort((a,b)=>b.length-a.length);
@@ -249,15 +249,24 @@ function trailCard(){
  return '<div id="task-nature" data-key="nature" class="task"><input type="checkbox" aria-label="'+esc(title)+'" '+(item.checked?'checked':'')+'><span>'+label+'<b>'+esc(title)+'</b> · '+distance+'<br>'+esc(area.lot)+'<br><small>~'+area.minutes+' min drive from central '+area.town+'</small><span style="display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:6px;font-weight:600">'+link(map,'Trail map')+link('https://www.google.com/maps/dir/?'+params,'Google Maps directions')+'</span></span><button class="swap" aria-label="Swap Nature">↻</button></div>'
 }
 chooseTrails(read('daily.weather.v1',null));
+const movies=(Array.isArray(data.movies)?data.movies:[]).filter(m=>m&&typeof m.title==='string'&&m.title&&m.service);
+options.joy=movies.map(m=>m.title);
+function movieCard(title){
+ const m=movies.find(x=>x.title===title);
+ const label='<small class="lifeLabel">Cult classic</small>';
+ if(!m)return label+esc(title);
+ const watch=m.url?link(m.url,'Watch on '+m.service):esc(m.service);
+ return label+'<b>'+esc(title)+'</b>'+(m.runtime?' · '+esc(m.runtime):'')+'<br>'+watch+(m.access?' · '+esc(m.access):'')
+}
 function card(k){
  if(k==='nature')return trailCard();
  const v=state[k].value,txt=k==='album'?'Album: '+v.title:v,ex=exercises.includes(k),body=txt.replace(/^(Cardio|Strength & Core|Stretching & Mobility|Nature|Read|Creative|Mindfulness|Look forward to):\s*/i,'');
- const content=k==='read'?article(v):k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
- return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'">'+(k==='album'?'':'<input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>')+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
+ const content=k==='joy'?movieCard(v):k==='read'?article(v):k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
+ return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'">'+(k==='album'?'':'<input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>')+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex||(k==='joy'&&movies.length<2)?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
 for(const k in labels){if(k==="nature")continue;const events=db().events.filter(e=>e.edition===data.date&&e.key===k),last=events.at(-1),swap=events.filter(e=>e.action==='Swapped').at(-1);
 const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
-const value=!exercises.includes(k)&&swap&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
+const value=!exercises.includes(k)&&swap&&(k!=="joy"||options.joy.includes(swap.value))&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
