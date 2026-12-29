@@ -16,7 +16,7 @@
   "mind": "",
   "joy": "This Is Spinal Tap (1984)",
   "reflection": "",
-  "conditioning": "Cardio: 15 min · Flat ground • 3 min slow walk • 9 min easy walk at conversation pace • 3 min slow walk. Skip if uncomfortable.",
+  "conditioning": "Cardio: 15 min · Easy run/walk on level ground • Warm up: 4 min brisk walk • 4 rounds: 1 min easy jog at conversation pace + 1 min walk • Cool down: 3 min easy walk. Stop if pain, tingling, weakness or a limp returns.",
   "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 8 per side, rest 90 sec • 7 min External rotation with a light band, elbow tucked, 2 × 6 per side, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle contractions, rest 60 sec • 5 min slow walk. Times include setup and recovery. Keep 3 reps in reserve. Skip any uncomfortable move.",
   "flexibility": "Stretching & Mobility: 20 min • 8 min easy walk • 4 min seated Neck rotation, 5 per side, hold 5 sec • 4 min seated Chest stretch, 5 × 10 sec • 4 min Crossover arm stretch, 2 × 20 sec per side. Rest between holds for the remaining time. Stay comfortable.",
   "guides": {
@@ -29,7 +29,8 @@
     "Abdominal bracing": "https://patientinfolibrary.royalmarsden.nhs.uk/sites/default/files/documents/RS-0339-07.pdf#page=1",
     "Neck rotation": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
     "Chest stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
-    "Crossover arm stretch": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
+    "Crossover arm stretch": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "easy jog": "https://www.berkshirehealthcare.nhs.uk/advice/return-to-running-programme"
   },
   "readBy": "Sam Benvie · Substack",
   "readUrl": "https://layeredground.substack.com/p/seeing-like-a-picture",
