@@ -1,6 +1,7 @@
 "use strict";
 window.dailySheets=function({db,logKey,showHistory}){
  const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',status=$('sheetStatus'),connect=$('connectSheets'),forget=$('forgetSheets'),panel=$('sheetSetup');
+ const webClient='655655596216-12aocko6lfvl307549udukvsv7imosef.apps.googleusercontent.com';
  let config=null,token='',expiry=0,busy=false,ready=false,auth=null;
  try{config=JSON.parse(localStorage.getItem(configKey))}catch{}
  const pending=()=>db().events.filter(e=>e.action==='Feedback'&&e.syncId&&!e.synced);
@@ -53,7 +54,7 @@ window.dailySheets=function({db,logKey,showHistory}){
  function load(){
   if(ready||$('identityLib'))return;
   const s=document.createElement('script');s.id='identityLib';s.src='https://accounts.google.com/gsi/client';s.async=true;
-  s.onload=()=>{ready=true;connect.disabled=busy};
+  s.onload=()=>{ready=true;connect.disabled=busy;if(!busy&&status.textContent.startsWith('Loading Google'))report('Ready. Tap Connect Google Sheets.')};
   s.onerror=()=>{s.remove();report('Google sign-in unavailable. Try again online.')};
   document.head.append(s)
  }
@@ -63,18 +64,24 @@ window.dailySheets=function({db,logKey,showHistory}){
   if(token&&Date.now()<expiry)return run();
   if(!ready){load();report('Loading Google sign-in. Tap again when ready.');return}
   if(!$('sheetFields').hidden){
-   const client=$('sheetClient').value.trim(),sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
-   if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(client)||!sheet)return report('Enter your web client ID and tracker link.');
-   config={client,sheet}
+   const sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
+   if(!sheet)return report('Enter your private tracker link.');
+   config={sheet}
   }
   try{
    busy=true;report('Waiting for Google…');
-   auth=google.accounts.oauth2.initTokenClient({client_id:config.client,scope:'openid email '+scope,include_granted_scopes:false,callback:authorized,error_callback:()=>fail('Sign-in closed or popup blocked.')});
+   auth=google.accounts.oauth2.initTokenClient({client_id:webClient,scope:'openid email '+scope,include_granted_scopes:false,callback:authorized,error_callback:()=>fail('Sign-in closed or popup blocked.')});
    auth.requestAccessToken({prompt:'select_account'})
   }catch{fail('Google sign-in could not open.')}
  };
- forget.onclick=()=>{if(busy)return;token='';config=null;auth=null;localStorage.removeItem(configKey);$('sheetClient').value=$('sheetUrl').value='';setup();report('Disconnected on this device. Pending notes remain local.')};
+ forget.onclick=()=>{if(busy)return;token='';config=null;auth=null;localStorage.removeItem(configKey);$('sheetUrl').value='';setup();report('Disconnected on this device. Pending notes remain local.')};
  setup();
+ const tracker=location.hash.match(/^#tracker=([a-zA-Z0-9_-]{25,})$/)?.[1];
+ if(tracker){
+   history.replaceState(null,'',location.pathname+location.search);
+   if(!config)$('sheetUrl').value=tracker;
+   panel.open=true;panel.scrollIntoView({block:'center'});
+ }
  return {get busy(){return busy},queue(){return config&&$('sheetFields').hidden?{syncId:crypto.randomUUID()}:{}},saved(){if(!config||!$('sheetFields').hidden){report('Saved locally. Connect Sheets for future feedback.');return}if(!token||Date.now()>=expiry){panel.open=true;report(summary()+' Tap Authorize & sync.');return}run()}}
 };
 
@@ -207,7 +214,7 @@ const value=!exercises.includes(k)&&swap&&(k!=="read"||essays.some(e=>e[0]===swa
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
-'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Activity stays on this device. Connect Sheets below to sync new feedback.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><div role="status" id="sheetStatus"></div><details id="sheetSetup"><summary>Google Sheets · Workout feedback</summary><div id="sheetFields"><label for="sheetClient">Google web client ID</label><input id="sheetClient" autocomplete="off" autocapitalize="none" placeholder="…apps.googleusercontent.com"><label for="sheetUrl">Private tracker link</label><input id="sheetUrl" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><small>Use your dedicated account. Google requests spreadsheet access across the account. This app checks the tracker and appends new feedback, workout plans and timestamps to Feedback. Previous local entries stay here. Reauthorize when prompted.</small><button type="button" id="connectSheets">Connect Google Sheets</button><button type="button" id="forgetSheets" hidden>Disconnect</button></details><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
+'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Activity stays on this device. Connect Sheets below to sync new feedback.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><div role="status" id="sheetStatus"></div><details id="sheetSetup"><summary>Google Sheets · Workout feedback</summary><div id="sheetFields"><label for="sheetUrl">Private tracker link</label><input id="sheetUrl" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><small>Use your dedicated account. Google requests spreadsheet access across the account. This app checks the tracker and appends new feedback, workout plans and timestamps to Feedback. Previous local entries stay here. Reauthorize when prompted.</small><button type="button" id="connectSheets">Connect Google Sheets</button><button type="button" id="forgetSheets" hidden>Disconnect</button></details><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
 showHistory();decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
