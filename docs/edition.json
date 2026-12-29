@@ -14,5 +14,22 @@
   "creative": "Write four lines about a sound you heard today.",
   "mind": "Notice three sounds in the room.",
   "joy": "Choose a favorite recording for the evening.",
-  "reflection": "What surprised you today?"
+  "reflection": "What surprised you today?",
+  "conditioning": "Cardio: 15 min · Level walk • Start: 3 min slow • Main: 9 min at a conversational pace with an even stride • Finish: 3 min slow. Stop if uncomfortable.",
+  "lifting": "Strength & Core: 34 min · Upper body • 4 min: Easy walk and 5 wall press-ups • 12 min: Alternate push-ups × 6–12 on handles and strict pull-ups × 1–5 (no jumping, or standing row × 10 with a band). Start one set every 2 min and rest between sets • 10 min: Dumbbell chest press, 3 × 8–12 with 10 or 20 lb each. Rest 90 sec. Keep 2 reps in reserve throughout • 6 min: Front plank for 15–30 sec each minute, resting for the remainder • 2 min: Easy walk. Stop if uncomfortable.",
+  "flexibility": "Stretching & Mobility: 20 min · Hips and ankles • 5 min: Easy walk • 4 min: Seated ankle stretch × 5 and hip marching × 5 per side. Two rounds with rests • 4 min: Standing calf stretch, 20 sec per side, then 20 sec rest × 4 • 4 min: Cross-legged sit on a cushion, 30 sec on and 30 sec off × 4. Alternate shins and sit tall without forcing a lean • 3 min: Belly breathing. Stop if uncomfortable.",
+  "guides": {
+    "walk": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
+    "wall press-up": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+    "push-ups": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+    "pull-ups": "https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/",
+    "standing row": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "Dumbbell chest press": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/chest-press/vid-20084677",
+    "Front plank": "https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/",
+    "ankle stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+    "hip marching": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+    "standing calf stretch": "https://www.dynamichealth.nhs.uk/help-and-advice/foot-or-ankle-pain/",
+    "Cross-legged sit": "https://www.yogajournal.com/poses/easy-pose-3?scope=anon",
+    "Belly breathing": "https://my.clevelandclinic.org/health/treatments/9445-diaphragmatic-breathing"
+  }
 }

@@ -24,10 +24,10 @@ const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ
   }
   async function fillCover(cover,spotify,albumId,title,artist,candidates){
     const label=title+(artist?" — "+artist:"")+" album cover";
-    for(const src of [...new Set(candidates.filter(Boolean))]){if(await tryCover(cover,src,label))return;if(!cover.isConnected)return}
     if(!cover.isConnected)return;
     try{const info=await jsonFetch("https://open.spotify.com/oembed?url="+encodeURIComponent(spotify));if(await tryCover(cover,info.thumbnail_url,label))return}catch{}
     if(!cover.isConnected)return;
+    for(const src of [...new Set(candidates.filter(Boolean))]){if(await tryCover(cover,src,label))return;if(!cover.isConnected)return}
     if(title&&artist)try{
       const info=await jsonFetch("https://itunes.apple.com/search?media=music&entity=album&limit=12&term="+encodeURIComponent(title+" "+artist));
       const match=info.results?.find(x=>norm(x.collectionName)===norm(title)&&norm(x.artistName)===norm(artist));
@@ -72,7 +72,7 @@ function readingHint_(n,done){
 const $=id=>document.getElementById(id),app=$('app'),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const link=(url,label)=>/^https:\/\/[^\s"]+$/.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a>':esc(label);
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date()),day=today();
-const cache='daily.edition.v7',logKey='daily.activity.v7';
+const cache='daily.edition.v8',logKey='daily.activity.v7';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
 let timer;function message(t){$('msg').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3400)}
 if(location.hash.startsWith('#https://script.google.com/'))history.replaceState(null,'',location.pathname+location.search);
@@ -88,7 +88,6 @@ try{data=await getEdition();try{localStorage.setItem(cache,JSON.stringify(data))
 if(data.date!==day)$('warning').textContent='Showing the '+data.date+' edition. Today’s update is unavailable.';
 $('edition').textContent=new Date(data.date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
 $('forecastText').textContent='Tap the arrow to set your weather location';$('solarText').textContent='';
-const plan=read('private.plan.'+data.date,{});Object.assign(data,plan);
 const db=()=>read(logKey,{events:[],canto:1,finished:''});
 function save(event,extra={}){
  try{const s=db();Object.assign(s,extra);s.events.push({time:new Date().toISOString(),day,edition:data.date,...event});localStorage.setItem(logKey,JSON.stringify(s));showHistory();message('Saved on this device');return true}
@@ -96,33 +95,9 @@ function save(event,extra={}){
 }
 function showHistory(){$('history').textContent=db().events.slice(-60).reverse().map(x=>x.day+' · '+x.action+' · '+x.text).join('\n\n')||'No entries on this device yet.'}
 
-function privatePanel(){
-return '<details id="plan"><summary>Load private plan</summary><form id="importPlan"><label for="planText">Paste today’s print edition</label><textarea id="planText" rows="4" placeholder="Copy all text from your Google Doc, including the date and workout headings."></textarea><button>Load on this device</button><p role="status" id="importStatus"></p><small>Only the workouts, schedule and guide links are saved in this browser.</small></form></details>'+
- (plan.schedule?.length?'<h2>SCHEDULE &amp; PRIORITIES</h2>'+plan.schedule.map(x=>'<p>'+esc(x)+'</p>').join(''):'')+'<h2>MOVEMENT &amp; RECOVERY</h2>'+
- (plan.lifting?exercises.map(card).join(''):'<p>Load your private plan above to see the three workouts.</p>')
+function workouts(){
+ return '<h2>MOVEMENT &amp; RECOVERY</h2>'+exercises.map(k=>typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>').join('')
 }
-function bindImport(){
- let guides={};
- $('planText').onpaste=e=>{
-   guides={};const raw=e.clipboardData.getData('text/html');if(!raw)return;
-   const template=document.createElement('template');template.innerHTML=raw;
-   for(const a of template.content.querySelectorAll('a[href]'))try{
-    const u=new URL(a.getAttribute('href')),href=u.hostname==='www.google.com'&&u.pathname==='/url'?u.searchParams.get('q'):u.href;
-    const name=a.textContent.trim();if(name&&name.length<70&&/^https:\/\//.test(href))guides[name]=href;
-   }catch{}
- };
- $('importPlan').onsubmit=e=>{
-   e.preventDefault();const lines=$('planText').value.split(/\r?\n/).map(t=>t.trim().replace(/^[☐☑□✓•\s]+/,'')).filter(Boolean),p={guides,schedule:[]};
-   const date=lines.find(x=>/\b20\d\d\b/.test(x))?.split('|')[0].trim();
-   const parsed=new Date(date+' 12:00 UTC');
-   if(date!==data.date&&(!Number.isFinite(+parsed)||parsed.toISOString().slice(0,10)!==data.date)){$('importStatus').textContent='Include a matching edition date ('+data.date+').';return}
-   const i=lines.indexOf('SCHEDULE & PRIORITIES'),j=lines.indexOf('MOVEMENT & RECOVERY');
-   if(i>=0&&j>i)p.schedule=lines.slice(i+1,j);
-   for(const k of exercises){p[k]=lines.find(x=>x.toLowerCase().startsWith(labels[k].toLowerCase()+':'));if(!p[k]){$('importStatus').textContent='Missing '+labels[k]+'. Copy the full edition.';return}}
-   try{localStorage.setItem('private.plan.'+data.date,JSON.stringify(p));location.reload()}catch{$('importStatus').textContent='Could not save on this device.'}
- };
-}
-
 const labels={conditioning:'Cardio',lifting:'Strength & Core',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Look forward to',album:'Album'};
 const exercises=['conditioning','lifting','flexibility'], state={};
 function guide(t){
@@ -135,11 +110,11 @@ function card(k){
  const content=k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
  return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'"><input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>'+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
-for(const k in labels){const last=db().events.filter(e=>e.edition===data.date&&e.key===k).pop();state[k]={value:last?.value||data[k],checked:last?.action==='Checked'}}
+for(const k in labels){const last=db().events.filter(e=>e.edition===data.date&&e.key===k).pop();state[k]={value:exercises.includes(k)?data[k]:last?.value||data[k],checked:last?.action==='Checked'&&(!exercises.includes(k)||last.value===data[k])}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
-app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+privatePanel()+
+app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
 '<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Notes and activity stay in this browser. Export before clearing site data.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
-bindImport();showHistory();decorateAlbum($('task-album'));
+showHistory();decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,text:k==='album'?value.title:value})}
 app.onchange=e=>{
  const c=e.target;if(c.type!=='checkbox')return;
@@ -156,7 +131,7 @@ app.onclick=e=>{
 $('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text&&save({action:'Feedback',text,workouts:exercises.map(k=>state[k].value)}))$('notes').value=''};
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db(),null,2)],{type:'application/json'}));a.download='Daily-log-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 let checkedAt=Date.now();
-async function refresh(){if(document.hidden||$('notes').value||$('planText').value||Date.now()-checkedAt<60000)return;checkedAt=Date.now();try{const x=await getEdition();if(day!==today()||x.date>data.date)location.reload()}catch{}}
+async function refresh(){if(document.hidden||$('notes').value||Date.now()-checkedAt<60000)return;checkedAt=Date.now();try{const x=await getEdition();if(day!==today()||x.date>data.date||(x.date===data.date&&x.lifting!==data.lifting))location.reload()}catch{}}
 document.addEventListener('visibilitychange',refresh);setInterval(refresh,600000);
   (function(){
     const el=id=>document.getElementById(id),arrow=el('locate'),panel=el('places'),notice=el('placeStatus'),edition=el('edition'),original=edition.textContent,box=el('localWeather'),key='daily.weather.v1';
