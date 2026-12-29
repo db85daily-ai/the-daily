@@ -10,7 +10,19 @@ window.dailySheets=function({db,logKey,showHistory}){
  function setup(){ $('sheetFields').hidden=!!config;report(config?(pending().length?summary():'Sheets configured. Authorize to sync new notes.') :summary())}
  async function api(path,body){
   const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+config.sheet+'/values/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),redirect:'error'});
-  if(!r.ok){if(r.status===401)token='';throw Error(r.status===403?'Check Sheets API access and edit permission.':r.status===401?'Authorize again.':'Sheets request failed. Retry sync.')}
+  if(!r.ok){
+   if(r.status===401){token='';throw Error('Authorize again.')}
+   if(r.status===403){
+    const error=(await r.json().catch(()=>null))?.error;
+    const reason=error?.details?.find(d=>d.reason)?.reason||error?.errors?.[0]?.reason;
+    if(['SERVICE_DISABLED','accessNotConfigured'].includes(reason))throw Error('Enable Google Sheets API in the-daily-519205. If just enabled, wait a few minutes and sync again.');
+    if(['ACCESS_TOKEN_SCOPE_INSUFFICIENT','insufficientPermissions'].includes(reason)){
+     token='';throw Error('Tap Authorize & sync and grant Google Sheets access.');
+    }
+    throw Error(body?'Google denied the write. Check edit access and protected ranges on Feedback.':'Google denied read access to the tracker. Check account and API restrictions.');
+   }
+   throw Error('Sheets request failed. Retry sync.')
+  }
   return r.json()
  }
  const et=t=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'short',timeStyle:'medium'}).format(new Date(t));
