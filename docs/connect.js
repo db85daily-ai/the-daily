@@ -28,6 +28,77 @@
     }
     return r;
   }
+
+  // Keep the album task's stable row, checkbox, and swap handlers while featuring its art.
+  const knownArt={
+    '4LH4d3cOWNNsVw41Gqt2kv':'https://cdn.mos.cms.futurecdn.net/r8ZkXfg2EE9RuQF2VngxfZ.jpg',
+    '1weenld61qoidwYuZ1GESA':'https://www.dutchvinyl.com.au/cdn/shop/files/888751119215_k75mqZX_1200x1200.webp?v=1772106079',
+    '6dVIqQ8qmQ5GBnJ9shOYGE':'https://cdn.mos.cms.futurecdn.net/GtpV5KskA2KgCvs6z5xWBK.jpg',
+    '2OPcQNLP8DQVumD8kBRAH3':'https://img.apmcdn.org/59aeb265fd8eed4665a43bfbfa774960cad6871e/square/21f7f5-20251030-khruangbin-the-universe-smiles-upon-you-album-cover-1000.jpg'
+  };
+  const albumStyles=".briefing-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}.briefing-copy{min-width:0}.briefing-copy>:first-child{margin-top:0}.task.album-feature{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto auto auto;gap:6px 5px;margin:0;padding:0;background:transparent;align-items:center;min-width:0;border-radius:0}.album-feature .album-kicker{grid-column:1/-1;grid-row:1;color:#86502a;font:700 10px/1.4 system-ui;letter-spacing:.65px;text-transform:uppercase}.album-feature .album-cover{grid-column:1/-1;grid-row:2;display:grid;place-items:center;aspect-ratio:1;width:100%;min-width:0;border-radius:10px;overflow:hidden;background:#e0e9df;color:#18493d;text-align:center;text-decoration:none;box-shadow:0 2px 8px #0002}.task.album-feature .album-cover img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}.album-feature .art-fallback{font:11px/1.35 system-ui;padding:8px}.album-feature>span{grid-column:1/-1;grid-row:3;font:12px/1.35 system-ui;overflow-wrap:anywhere}.album-feature>span a{font-weight:600}.album-feature input{grid-column:1;grid-row:4;margin:0;justify-self:start}.album-feature .swap{grid-column:2;grid-row:4;width:44px;margin:0;justify-self:end}.album-feature:has(input:checked) .album-cover{opacity:.65}@media(max-width:380px){.briefing-grid{gap:9px}.album-feature>span{font-size:11px}}";
+  function isSpotifyAlbum(a){return /^https:\/\/open\.spotify\.com\/album\/[A-Za-z0-9]+\/?(?:[?#].*)?$/.test(a.href)}
+  function validImage(raw){try{const u=new URL(raw);return u.protocol==="https:"?u.href:null}catch{return null}}
+  function imageLink(a){try{const u=new URL(a.href);return u.protocol==="https:"&&(/\.(png|jpe?g|webp|avif)$/i.test(u.pathname)||/^(i\.scdn\.co|i\.spotifycdn\.com|[a-z0-9-]+\.mzstatic\.com)$/i.test(u.hostname))}catch{return false}}
+  function norm(s){return (s||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/\s*[\[(](?:\d{4}\s+)?(?:remaster(?:ed)?|deluxe|expanded|anniversary)[^\])]*[\])]\s*$/i,"").replace(/[^a-z0-9]/g,"")}
+  async function jsonFetch(url){const c=new AbortController(),timer=setTimeout(()=>c.abort(),5500);try{const r=await fetch(url,{signal:c.signal,credentials:"omit",referrerPolicy:"no-referrer"});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(timer)}}
+  function tryCover(cover,raw,label){
+    return new Promise(resolve=>{
+      const u=validImage(raw);if(!u||!cover.isConnected){resolve(false);return}
+      const img=document.createElement("img");let done=false;
+      const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(ok&&cover.isConnected){cover.replaceChildren(img);resolve(true)}else resolve(false)};
+      const timer=setTimeout(()=>finish(false),6500);
+      img.alt=label;img.referrerPolicy="no-referrer";img.decoding="async";
+      img.onload=()=>finish(img.naturalWidth>0);img.onerror=()=>finish(false);img.src=u;
+    });
+  }
+  async function fillCover(cover,spotify,albumId,title,artist,candidates){
+    const label=title+(artist?" — "+artist:"")+" album cover";
+    for(const src of [...new Set(candidates.filter(Boolean))]){if(await tryCover(cover,src,label))return;if(!cover.isConnected)return}
+    if(!cover.isConnected)return;
+    try{const info=await jsonFetch("https://open.spotify.com/oembed?url="+encodeURIComponent(spotify));if(await tryCover(cover,info.thumbnail_url,label))return}catch{}
+    if(!cover.isConnected)return;
+    if(title&&artist)try{
+      const info=await jsonFetch("https://itunes.apple.com/search?media=music&entity=album&limit=12&term="+encodeURIComponent(title+" "+artist));
+      const match=info.results?.find(x=>norm(x.collectionName)===norm(title)&&norm(x.artistName)===norm(artist));
+      if(match&&await tryCover(cover,match.artworkUrl100,label))return;
+    }catch{}
+    if(cover.isConnected)cover.querySelector(".art-fallback").textContent="Open album in Spotify";
+  }
+  function decorateAlbum(card){
+    const links=[...card.querySelectorAll("span a[href]")],spotify=links.find(isSpotifyAlbum);
+    if(!spotify)return;
+    const albumId=new URL(spotify.href).pathname.split("/")[2];
+    const oldImage=card.querySelector("img")?.getAttribute("src");
+    const coverMetadata=links.find(a=>a!==spotify&&imageLink(a));
+    const coverSource=coverMetadata?.href;
+    if(coverMetadata)coverMetadata.replaceWith(document.createTextNode(coverMetadata.textContent));
+    card.querySelectorAll("img,.album-cover,.album-kicker,span .lifeLabel").forEach(n=>n.remove());
+    const original=card.querySelector("input")?.getAttribute("aria-label")?.trim()||spotify.textContent;
+    const parsed=original.match(/^Album:\s*(.+?)\s+[—–]\s+(.+?)\s*\((\d{4})\)/i);
+    const title=parsed?.[1]||spotify.textContent.replace(/^Album:\s*/i,""),artist=parsed?.[2]||"";
+    if(/^Album:\s*/i.test(spotify.textContent))spotify.textContent=spotify.textContent.replace(/^Album:\s*/i,"");
+    const text=card.querySelector("span");if(text?.firstChild?.nodeType===Node.TEXT_NODE)text.firstChild.textContent=text.firstChild.textContent.replace(/^Album:\s*/i,"");
+    card.classList.add("album-feature");
+    const kicker=document.createElement("div");kicker.className="album-kicker";kicker.textContent="Album of the day";
+    const cover=document.createElement("a");cover.className="album-cover";cover.href=spotify.href;cover.target="_blank";cover.rel="noopener noreferrer";cover.setAttribute("aria-label","Listen to "+title+" on Spotify");
+    const fallback=document.createElement("span");fallback.className="art-fallback";fallback.textContent="♫ Loading cover…";cover.append(fallback);
+    card.prepend(kicker,cover);
+    fillCover(cover,spotify.href,albumId,title,artist,[oldImage,coverSource,knownArt[albumId]]).catch(()=>{if(cover.isConnected&&cover.querySelector(".art-fallback"))cover.querySelector(".art-fallback").textContent="Open album in Spotify"});
+  }
+  function featureAlbum(){
+    const heading=[...document.querySelectorAll("h2")].find(h=>h.textContent.trim()==="DAILY BRIEFING");
+    const card=[...document.querySelectorAll(".task")].find(c=>[...c.querySelectorAll("a[href]")].some(isSpotifyAlbum));
+    if(!heading||!card)return;
+    const grid=document.createElement("div");grid.className="briefing-grid";
+    const copy=document.createElement("div");copy.className="briefing-copy";
+    let next=heading.nextElementSibling;
+    while(next&&next.tagName!=="H2"){const node=next;next=next.nextElementSibling;if(node!==card)copy.append(node)}
+    grid.append(copy,card);heading.after(grid);
+    const style=document.createElement("style");style.textContent=albumStyles;document.head.append(style);
+    decorateAlbum(card);
+  }
+
   async function mount(){
     try {
       const html=await rpc("getDailyPage");
@@ -62,8 +133,10 @@
         if(!value||/^(Saving|Finding)/i.test(value))return;
         messageTimer=setTimeout(()=>{if(liveMessage.textContent===value)liveMessage.textContent=""},/could not|reload|uncheck|refresh/i.test(value)?9000:4500);
       }).observe(liveMessage,{childList:true,characterData:true,subtree:true});
+      window.dailyAlbumRefresh=decorateAlbum;
+      try{featureAlbum()}catch(e){console.warn("Album layout unavailable")}
       window.google={script:{get run(){return runner()}}};
-      const js=document.createElement("script");js.src="./daily.js";
+      const js=document.createElement("script");js.src="./daily.js?v=5";
       js.onerror=()=>{const notice=document.createElement("p");notice.textContent="Could not load interactive controls. Reload to try again.";document.body.prepend(notice)};
       document.body.append(js);
     } catch(e){failed("Could not load today's edition. Check the app link and reconnect.");}

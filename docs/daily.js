@@ -47,6 +47,7 @@
       const input=fresh.querySelector('input');
       c.dataset.id=input.dataset.id;c.checked=input.checked;c.setAttribute('aria-label',input.getAttribute('aria-label'));
       input.replaceWith(c);card.replaceChildren(...fresh.childNodes);
+      if(card.classList.contains('album-feature'))window.dailyAlbumRefresh?.(card);
       if(form&&doc.querySelector('#reply')&&form.dataset.version!==doc.querySelector('#reply').dataset.version){
         if(!form.querySelector('textarea').value.trim())form.dataset.version=doc.querySelector('#reply').dataset.version;
         else form.querySelector('span').textContent='Workout changed. Copy your draft and reload before submitting.';
