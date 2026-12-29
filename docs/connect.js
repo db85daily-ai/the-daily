@@ -38,10 +38,30 @@
       for(const node of doc.querySelectorAll("*")){
         for(const attr of [...node.attributes])if(/^on/i.test(attr.name)||((attr.name==="href"||attr.name==="src")&&!/^https:\/\//i.test(attr.value)&&!/^(#|data:image\/)/i.test(attr.value)))node.removeAttribute(attr.name);
       }
+      // Remove the fixed link bar; keep save/swap confirmations as a transient status.
+      const footer=doc.body.querySelector("footer");
+      const message=doc.body.querySelector("#msg")||doc.createElement("div");
+      message.id="msg";
+      message.setAttribute("role","status");
+      message.setAttribute("aria-live","polite");
+      message.setAttribute("aria-atomic","true");
+      if(footer)footer.replaceWith(message);
+      if(!message.isConnected)doc.body.append(message);
       for(const style of doc.head.querySelectorAll("style"))document.head.append(document.importNode(style,true));
+      const chrome=document.createElement("style");
+      chrome.textContent="body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}#msg{position:fixed;z-index:10;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:18px;background:#18493d;color:#fff;font:14px/1.4 system-ui;box-shadow:0 3px 14px #0003;text-align:center;pointer-events:none}#msg:empty{padding:0;background:transparent;box-shadow:none}@media print{#msg{display:none}}";
+      document.head.append(chrome);
       const importNodes=[...doc.body.childNodes].map(n=>document.importNode(n,true));
       document.getElementById("loading").remove();
       document.body.append(...importNodes);
+      const liveMessage=document.getElementById("msg");
+      let messageTimer;
+      new MutationObserver(()=>{
+        clearTimeout(messageTimer);
+        const value=liveMessage.textContent;
+        if(!value||/^(Saving|Finding)/i.test(value))return;
+        messageTimer=setTimeout(()=>{if(liveMessage.textContent===value)liveMessage.textContent=""},/could not|reload|uncheck|refresh/i.test(value)?9000:4500);
+      }).observe(liveMessage,{childList:true,characterData:true,subtree:true});
       window.google={script:{get run(){return runner()}}};
       const js=document.createElement("script");js.src="./daily.js";
       js.onerror=()=>{const notice=document.createElement("p");notice.textContent="Could not load interactive controls. Reload to try again.";document.body.prepend(notice)};
