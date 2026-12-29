@@ -1,4 +1,84 @@
 "use strict";
+window.dailySheets=function({db,logKey,showHistory}){
+ const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',status=$('sheetStatus'),connect=$('connectSheets'),forget=$('forgetSheets'),panel=$('sheetSetup');
+ let config=null,token='',expiry=0,busy=false,ready=false,auth=null;
+ try{config=JSON.parse(localStorage.getItem(configKey))}catch{}
+ const pending=()=>db().events.filter(e=>e.action==='Feedback'&&e.syncId&&!e.synced);
+ function report(t){status.textContent=t;forget.hidden=!config;connect.textContent=config?(token&&Date.now()<expiry?'Sync now':'Authorize & sync'):'Connect Google Sheets';connect.disabled=forget.disabled=busy}
+ function summary(){const n=pending().length;return n?n+' feedback '+(n===1?'entry':'entries')+' waiting for sync.':config?'Feedback saved to Sheets.':'Feedback saves on this device.'}
+ function setup(){ $('sheetFields').hidden=!!config;report(config?(pending().length?summary():'Sheets configured. Authorize to sync new notes.') :summary())}
+ async function api(path,body){
+  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+config.sheet+'/values/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),redirect:'error'});
+  if(!r.ok){if(r.status===401)token='';throw Error(r.status===403?'Check Sheets API access and edit permission.':r.status===401?'Authorize again.':'Sheets request failed. Retry sync.')}
+  return r.json()
+ }
+ const et=t=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'short',timeStyle:'medium'}).format(new Date(t));
+ async function flush(){
+  if(busy)return;
+  if(!config||!token||Date.now()>=expiry){token='';report(summary()+' Tap Authorize & sync.');return}
+  busy=true;report('Checking tracker…');
+  try{
+   const title=(await api('Feedback!B5:F5')).values?.[0];
+   if(JSON.stringify(title)!==JSON.stringify(['Submitted (ET)','Edition','Your feedback','Planned workout','Submission ID']))throw Error('Feedback headers changed. Nothing sent.');
+   const ids=new Set(((await api('Feedback!F6:F')).values||[]).map(row=>row[0]));
+   while(pending().length){
+    const e=pending()[0];
+    if(!ids.has(e.syncId)){
+     const row=[et(e.time),e.edition,e.text,(e.workouts||[]).join('\n'),e.syncId];
+     const result=await api('Feedback!B5:F:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{values:[row]});
+     if(result.updates?.updatedRows!==1||result.updates?.updatedData?.values?.[0]?.[4]!==e.syncId)throw Error('Save unconfirmed. Retry sync.');
+     ids.add(e.syncId)
+    }
+    const s=db(),saved=s.events.find(item=>item.syncId===e.syncId);
+    if(saved){saved.synced=true;localStorage.setItem(logKey,JSON.stringify(s))}
+   }
+   showHistory();report('Connected · All queued feedback synced.')
+  }catch(e){report('Local copy kept. '+e.message)}
+  finally{busy=false;report(status.textContent)}
+ }
+ function run(){if(navigator.locks)return navigator.locks.request('daily-feedback-upload',flush);return flush()}
+ function fail(t){busy=false;token='';report(t+' Local copy kept.')}
+ async function authorized(response){
+  try{
+   if(!response.access_token||response.error)return fail('Authorization incomplete.');
+   const account=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+response.access_token},signal:AbortSignal.timeout(12000),redirect:'error'});
+   if(!account.ok)return fail('Could not verify Google account.');
+   const user=await account.json();
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.email.toLowerCase()+'|'+config.sheet));
+   if(!user.email_verified||Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='14997ffbd19fa0126130dc703be1e135760de02978d903b8d89e257358440ef7')return fail('Choose the dedicated Daily account and tracker.');
+   token=response.access_token;expiry=Date.now()+(Number(response.expires_in||3600)-60)*1000;
+   localStorage.setItem(configKey,JSON.stringify(config));busy=false;setup();await run()
+  }catch{fail('Could not verify authorization.')}
+ }
+ function load(){
+  if(ready||$('identityLib'))return;
+  const s=document.createElement('script');s.id='identityLib';s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>{ready=true;connect.disabled=busy};
+  s.onerror=()=>{s.remove();report('Google sign-in unavailable. Try again online.')};
+  document.head.append(s)
+ }
+ panel.ontoggle=()=>{if(panel.open)load()};
+ connect.onclick=()=>{
+  if(busy)return;
+  if(token&&Date.now()<expiry)return run();
+  if(!ready){load();report('Loading Google sign-in. Tap again when ready.');return}
+  if(!$('sheetFields').hidden){
+   const client=$('sheetClient').value.trim(),sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
+   if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(client)||!sheet)return report('Enter your web client ID and tracker link.');
+   config={client,sheet}
+  }
+  try{
+   busy=true;report('Waiting for Google…');
+   auth=google.accounts.oauth2.initTokenClient({client_id:config.client,scope:'openid email '+scope,include_granted_scopes:false,callback:authorized,error_callback:()=>fail('Sign-in closed or popup blocked.')});
+   auth.requestAccessToken({prompt:'select_account'})
+  }catch{fail('Google sign-in could not open.')}
+ };
+ forget.onclick=()=>{if(busy)return;token='';config=null;auth=null;localStorage.removeItem(configKey);$('sheetClient').value=$('sheetUrl').value='';setup();report('Disconnected on this device. Pending notes remain local.')};
+ setup();
+ return {get busy(){return busy},queue(){return config&&$('sheetFields').hidden?{syncId:crypto.randomUUID()}:{}},saved(){if(!config||!$('sheetFields').hidden){report('Saved locally. Connect Sheets for future feedback.');return}if(!token||Date.now()>=expiry){panel.open=true;report(summary()+' Tap Authorize & sync.');return}run()}}
+};
+
+"use strict";
 (async function(){
 const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ8qmQ5GBnJ9shOYGE"},{"title":"The Universe Smiles Upon You — Khruangbin (2015)","id":"2OPcQNLP8DQVumD8kBRAH3"},{"title":"The Dark Side of the Moon — Pink Floyd (1973)","id":"4LH4d3cOWNNsVw41Gqt2kv"},{"title":"Random Access Memories — Daft Punk (2013)","id":"4m2880jivSbbyEGAKfITCa"},{"title":"Ladies of the Canyon — Joni Mitchell (1970)","id":"7JOdtLDLyXJIppDRB7kxr9"},{"title":"Songs in the Key of Life — Stevie Wonder (1976)","id":"6YUCc2RiXcEKS9ibuZxjt0"},{"title":"Is This It — The Strokes (2001)","id":"3EeZu1PTUY341mnNEiyiYl"},{"title":"A Love Supreme — John Coltrane (1965)","id":"5mHaZSJyH9DJcOlq1HVsjh"},{"title":"Lemonade — Beyoncé (2016)","id":"4X6b6POxbjX9inC7TWQd54"},{"title":"Nevermind — Nirvana (1991)","id":"5fftlCplrjhybPtzWNFjpA"},{"title":"Abbey Road — The Beatles (1969)","id":"0ETFjACtuP2ADo6LFhL6HN"},{"title":"To Pimp a Butterfly — Kendrick Lamar (2015)","id":"6w7lqIsvDPgTChMrPw5oIL"},{"title":"Rumours — Fleetwood Mac (1977)","id":"1bt6q2SruMsBtcerNVtpZB"},{"title":"Thriller — Michael Jackson (1982)","id":"6JwMaTXGhIORvOXpOotryr"},{"title":"In Rainbows — Radiohead (2007)","id":"7eyQXxuf2nGj9d2367Gi5f"},{"title":"What’s Going On — Marvin Gaye (1971)","id":"2v6ANhWhZBUKkg6pJJBs3B"},{"title":"The Rise and Fall of Ziggy Stardust and the Spiders from Mars — David Bowie (1972)","id":"48D1hRORqJq52qsnUYZX56"}],"nature":["Sketch the outline of a tree.","Look for a bird and note how it moves."],"read":["On attention and the world we see","How to Stop Waiting and Start Living: A Jolt from Henry James","What’s your perspective?"],"creative":["Play a short melody and vary its rhythm.","Photograph a reflection."],"mind":["Pause for one quiet minute.","Name five colors around you."],"joy":["Make time for a favorite film.","Pick a book for tonight."]};
   const knownArt={
@@ -127,7 +207,7 @@ const value=!exercises.includes(k)&&swap&&(k!=="read"||essays.some(e=>e[0]===swa
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
-'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Notes and activity stay in this browser. Export before clearing site data.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
+'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Activity stays on this device. Connect Sheets below to sync new feedback.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><div role="status" id="sheetStatus"></div><details id="sheetSetup"><summary>Google Sheets · Workout feedback</summary><div id="sheetFields"><label for="sheetClient">Google web client ID</label><input id="sheetClient" autocomplete="off" autocapitalize="none" placeholder="…apps.googleusercontent.com"><label for="sheetUrl">Private tracker link</label><input id="sheetUrl" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><small>Use your dedicated account. Google requests spreadsheet access across the account. This app checks the tracker and appends new feedback, workout plans and timestamps to Feedback. Previous local entries stay here. Reauthorize when prompted.</small><button type="button" id="connectSheets">Connect Google Sheets</button><button type="button" id="forgetSheets" hidden>Disconnect</button></details><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
 showHistory();decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
@@ -161,11 +241,13 @@ app.onclick=e=>{
  if(!record(k,'Swapped',v))return;
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='album')decorateAlbum($('task-album'));
 };
-$('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text&&save({action:'Feedback',text,workouts:exercises.map(k=>state[k].value)}))$('notes').value=''};
+const sheets=window.dailySheets({db,logKey,showHistory});
+$('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text&&save({action:'Feedback',text,...sheets.queue(),workouts:exercises.map(k=>state[k].value)})){$('notes').value='';sheets.saved()}};
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db(),null,2)],{type:'application/json'}));a.download='Daily-log-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 const refreshButton=$('refresh');
 let checking=false, lastCheck=0, navigating=false;
 async function checkPage(manual=false){
+ if(sheets.busy||$('sheetSetup').open){if(manual)message('Close Sheets setup after syncing to refresh.');return}
  if(navigating||refreshButton?.getAttribute('aria-busy')==='true'||(!manual&&(checking||document.hidden||Date.now()-lastCheck<1500)))return;
  if($('notes').value.trim()){if(manual)message('Save or clear your workout notes first.');return}
  if(manual){refreshButton?.setAttribute('aria-busy','true');message('Refreshing page…')}
@@ -175,7 +257,7 @@ async function checkPage(manual=false){
   const [x,html]=await Promise.all([getEdition(),fetch(target,{cache:'no-store',signal:AbortSignal.timeout(9000)}).then(r=>{if(!r.ok)throw Error();return r.text()})]);
   const version=html.match(/id="daily-loader" data-version="([^"]+)"/)?.[1];
   if(!version||x.date<data.date)throw Error();
-  if($('notes').value.trim()||navigating)return;
+  if(sheets.busy||$('sheetSetup').open||$('notes').value.trim()||navigating)return;
   if(manual||offline||day!==today()||version!==$('daily-loader')?.dataset.version||JSON.stringify(x)!==JSON.stringify(data)){
    navigating=true;try{localStorage.setItem(cache,JSON.stringify(x))}catch{}
    location.replace(target);
