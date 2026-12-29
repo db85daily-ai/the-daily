@@ -221,12 +221,41 @@ function guide(t){
  for(const k of keys){if(!k)continue;parts=parts.flatMap(p=>{if(typeof p!=='string')return [p];const i=p.toLowerCase().indexOf(k.toLowerCase());if(i<0)return [p];return [p.slice(0,i),{html:link(data.guides[k],p.slice(i,i+k.length))},p.slice(i+k.length)]})}
  return parts.map(p=>typeof p==='string'?esc(p):p.html).join('')
 }
+const trailAreas=[
+ {center:[39.684,-75.750],town:'Newark',minutes:8,lot:'Carpenter Recreation Area · White Clay Creek',destination:'880 New London Rd, Newark, DE 19711',routes:[
+ ['Millstone Trail','1.3 mi','https://documents.dnrec.delaware.gov/parks/Information/Documents/White%20Clay%20Creek%20Master%20Plan/OpenHouse%204/CarpenterRecreationArea.pdf#page=1'],
+ ['Twin Valley Trail','3.5 mi','https://documents.dnrec.delaware.gov/parks/Information/Documents/White%20Clay%20Creek%20Master%20Plan/OpenHouse%204/CarpenterRecreationArea.pdf#page=1']]},
+ {center:[39.414,-77.41],town:'Frederick',minutes:11,lot:'Worthington Farm · Monocacy National Battlefield',destination:'Worthington Farm Parking Area, Frederick, MD',placeId:'ChIJZWnDSsLZyYkRNcCd6X0Jouc',routes:[
+ ['Worthington Ford Trail','1.6 mi','https://www.nps.gov/mono/planyourvisit/ford-loop-trail.htm'],
+ ['Brooks Hill Trail','1.9 mi','https://www.nps.gov/mono/planyourvisit/brooks-hill-loop-trail.htm']]}
+];
+let area;
+function chooseTrails(place){
+ area=!place?trailAreas[0]:trailAreas.find(a=>Math.hypot((place[1]-a.center[0])*69,(place[2]-a.center[1])*53)<6);
+ const choices=(area?.routes||[]).map(r=>r[0]);
+ const first=choices[Math.max(0,Math.floor((Date.parse(data.date)-Date.UTC(2026,11,29))/86400000))%choices.length];
+ const history=db().events.filter(e=>e.edition===data.date&&e.key==='nature'&&choices.includes(e.value));
+ const last=history.at(-1);
+ state.nature={value:last?.value||first||'',checked:last?.action==='Checked'};
+ const node=$('task-nature');if(node)node.outerHTML=card('nature')
+}
+function trailCard(){
+ const item=state.nature;
+ const label='<small class="lifeLabel">Nature · Local hike</small>';
+ if(!area)return '<div class="task" id="task-nature"><span>'+label+'No hike verified within 25 minutes for this area.</span></div>';
+ const [title,distance,map]=area.routes.find(r=>r[0]===item.value);
+ const params=new URLSearchParams({api:'1',destination:area.destination,travelmode:'driving'});
+ if(area.placeId)params.set('destination_place_id',area.placeId);
+ return '<div id="task-nature" data-key="nature" class="task"><input type="checkbox" aria-label="'+esc(title)+'" '+(item.checked?'checked':'')+'><span>'+label+'<b>'+esc(title)+'</b> · '+distance+'<br>'+esc(area.lot)+'<br><small>~'+area.minutes+' min drive from central '+area.town+'</small><span style="display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:6px;font-weight:600">'+link(map,'Trail map')+link('https://www.google.com/maps/dir/?'+params,'Google Maps directions')+'</span></span><button class="swap" aria-label="Swap Nature">↻</button></div>'
+}
+chooseTrails(read('daily.weather.v1',null));
 function card(k){
+ if(k==='nature')return trailCard();
  const v=state[k].value,txt=k==='album'?'Album: '+v.title:v,ex=exercises.includes(k),body=txt.replace(/^(Cardio|Strength & Core|Stretching & Mobility|Nature|Read|Creative|Mindfulness|Look forward to):\s*/i,'');
  const content=k==='read'?article(v):k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
  return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'">'+(k==='album'?'':'<input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>')+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
-for(const k in labels){const events=db().events.filter(e=>e.edition===data.date&&e.key===k),last=events.at(-1),swap=events.filter(e=>e.action==='Swapped').at(-1);
+for(const k in labels){if(k==="nature")continue;const events=db().events.filter(e=>e.edition===data.date&&e.key===k),last=events.at(-1),swap=events.filter(e=>e.action==='Swapped').at(-1);
 const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
 const value=!exercises.includes(k)&&swap&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
@@ -261,7 +290,7 @@ function nextAlbum(){
 }
 app.onclick=e=>{
  const b=e.target.closest('.swap');if(!b)return;
- const row=b.closest('.task'),k=row.dataset.key,items=[data[k],...options[k]].filter((v,i,a)=>i===a.findIndex(x=>(x.id||x)===(v.id||v)));
+ const row=b.closest('.task'),k=row.dataset.key,items=k==="nature"?area.routes.map(r=>r[0]):[data[k],...options[k]].filter((v,i,a)=>i===a.findIndex(x=>(x.id||x)===(v.id||v)));
  const index=items.findIndex(v=>(v.id||v)===(state[k].value.id||state[k].value)),v=k==="album"?nextAlbum():items[(index+1)%items.length];
  if(!record(k,'Swapped',v))return;
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='album')decorateAlbum($('task-album'));
@@ -333,14 +362,14 @@ setInterval(resume,300000);
       edition.textContent=original;box.hidden=true;
       weather.innerHTML=baseWeather;editionSky();
     }
-    el('resetTown').onclick=()=>{seq++;defaults();try{localStorage.removeItem(key)}catch(e){}notice.textContent='';open(false)};
+    el('resetTown').onclick=()=>{seq++;defaults();chooseTrails(null);try{localStorage.removeItem(key)}catch(e){}notice.textContent='';open(false)};
     async function get(url){
       const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
       try{const r=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(timer)}
     }
     function clock(t){if(!t)return 'unavailable';const h=Number(t.slice(11,13));return (h%12||12)+t.slice(13,16)+(h<12?' AM':' PM')}
     async function forecast(place,restore=false){
-      const [label,lat,lon]=place,id=++seq;
+      const [label,lat,lon]=place,id=++seq;chooseTrails(place);
       if(typeof label!=='string'||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
       notice.textContent='Updating weather…';
       try{
