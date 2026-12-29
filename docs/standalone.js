@@ -10,17 +10,20 @@ window.dailySheets=function(){
   kind=kindName;
   const food=kind==='food';
   submit=$(food?'saveFood':'saveFeedback');notes=$(food?'food':'notes');status=food?$('foodStatus'):baseStatus;
-  if(!busy)submit.before($('sheetFields'))
+  if(kind==='tasks'){submit=$('taskSync');status=$('taskStatus')}
+  $('sheetFields').style.gridColumn='1/-1';
+  if(!busy)(kind==='tasks'?$('taskStatus'):submit).before($('sheetFields'))
  }
  let draft=null,sending=false;
  function report(t){
   status.textContent=t;status.hidden=!t;
-  submit.textContent=busy&&sending?'Saving…':kind==='food'?'Save entry':'Save feedback';
+  submit.textContent=kind==='tasks'?(busy?'…':'↻ Tasks'):busy&&sending?'Saving…':kind==='food'?'Save entry':'Save feedback';
+  for(const b of document.querySelectorAll('#todos button,#todos input'))b.disabled=busy;
   for(const id of ['notes','food','saveFeedback','saveFood','meal','foodDay','kcal','protein','carbs','fat','sheetUrl'])$(id).disabled=busy
  }
  function setup(){ $('sheetFields').hidden=true;report('')}
- async function api(path,body){
-  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+config.sheet+'/values/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),redirect:'error'});
+ async function api(path,body,method){
+  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+config.sheet+'/values/'+path,{method:method||(body?'POST':'GET'),headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),redirect:'error'});
   if(!r.ok){
    if(r.status===401){token='';throw Error('Authorize again.')}
    if(r.status===403){
@@ -40,6 +43,9 @@ window.dailySheets=function(){
  async function write(){
   busy=true;report(sending?'Saving to Google Sheets…':'Checking tracker…');
   try{
+   if(kind==='tasks'){
+    const result=await draft.run(api);delete drafts.tasks;draft=null;return finish(result)
+   }
    const food=kind==='food',tab=food?'Nutrition':'Feedback',end=food?'K':'F',idCol=food?'J':'F';
    const title=(await api(tab+'!B5:'+end+'5')).values?.[0];
    if(JSON.stringify(title)!==JSON.stringify(food?["Submitted (ET)","Date eaten","Meal","Food, drink and portions","Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)","Submission ID","Nutrition source"]:['Submitted (ET)','Edition','Your feedback','Planned workout','Submission ID']))throw Error(tab+' headers changed. Nothing sent.');
@@ -60,7 +66,7 @@ window.dailySheets=function(){
   }catch(e){finish((sending?'Save unconfirmed. ':'')+e.message)}
  }
  function success(){notes.value='';if(kind==='food')for(const id of ['kcal','protein','carbs','fat'])$(id).value='';delete drafts[kind];draft=null;finish(kind==='food'?'Saved to Nutrition.':'Saved to Google Sheets.')}
- function finish(t){busy=false;sending=false;report(t)}
+ function finish(t){if(kind==='tasks'&&draft)draft.reset?.();busy=false;sending=false;report(t)}
  function fail(t){token='';finish(t)}
  async function authorized(response){
   try{
@@ -87,12 +93,12 @@ window.dailySheets=function(){
   sending=!!entry;
   select(entry.kind||'feedback');
   const key=JSON.stringify(entry);draft=drafts[kind];
-  if(!draft||draft.key!==key)draft=drafts[kind]={...entry,key,time:new Date().toISOString(),syncId:crypto.randomUUID()};
+  if(kind==='tasks'||!draft||draft.key!==key)draft=drafts[kind]={...entry,key,time:new Date().toISOString(),syncId:crypto.randomUUID()};
   if(token&&Date.now()<expiry)return write();
-  if(!ready){load();report('Loading Google sign-in. Tap again when ready.');return}
+  if(!ready){load();if(kind==='tasks')entry.reset();report('Loading Google sign-in. Tap again when ready.');return}
   if(!config||!$('sheetFields').hidden){
    const sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
-   if(!sheet){$('sheetFields').hidden=false;return finish('Enter your tracker link once on this device, then tap Save.')}
+   if(!sheet){$('sheetFields').hidden=false;return finish('Enter your tracker link once on this device, then repeat your action.')}
    config={sheet}
   }
   try{
@@ -103,15 +109,15 @@ window.dailySheets=function(){
  };
  for(const id of ['food','notes'])$(id).addEventListener('focus',()=>{if(busy)return;select(id==='food'?'food':'feedback');load();if(!config&&!$('sheetUrl').value)$('sheetFields').hidden=false});
  setup();
- if(config)load();
+ load();
 
  const tracker=location.hash.match(/^#tracker=([a-zA-Z0-9_-]{25,})$/)?.[1];
  if(tracker){
    history.replaceState(null,'',location.pathname+location.search);
    if(!config){$('sheetUrl').value=tracker;load()}
-   notes.scrollIntoView({block:'center'});
+   $('todos').scrollIntoView({block:'center'});
  }
- return {get busy(){return busy},submit:start}
+ return {get busy(){return busy},get connected(){return !!token&&Date.now()<expiry},submit:start}
 };
 
 "use strict";
@@ -224,7 +230,7 @@ function save(event,extra={}){
 const tasksKey='daily.todos.v1';
 let tasks=read(tasksKey,[]).filter(t=>!t.done||t.done===day);
 function drawTasks(){
- $('taskList').innerHTML=tasks.map((t,i)=>'<div class="todoRow"><label><input type="checkbox" data-todo="'+i+'" '+(t.done?'checked':'')+'><span>'+esc(t.title)+'</span></label><button type="button" data-remove="'+i+'" aria-label="Remove '+esc(t.title)+'">×</button></div>').join('')
+ $('taskList').innerHTML=tasks.map((t,i)=>'<div class="todoRow"><label><input type="checkbox" data-todo="'+i+'" '+(t.done?'checked':'')+'><span>'+esc(t.title)+'</span></label><button type="button" data-remove="'+i+'" aria-label="Archive '+esc(t.title)+'">×</button></div>').join('')
 }
 function storeTasks(next){
  try{localStorage.setItem(tasksKey,JSON.stringify(next));tasks=next;drawTasks();return true}
@@ -271,13 +277,61 @@ function loadEditionTasks(){
  if(next.length!==tasks.length&&!storeTasks(next)){tasks=next;drawTasks();return}
  try{localStorage.setItem(marker,JSON.stringify({date:batch.date,seen:[...seen]}))}catch{}
 }
+async function syncTasks(api,action,target,checked){
+ const key=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+ const yes=v=>v===true||v==='TRUE';
+ async function readRows(){
+  const [head,...values]=(await api('Tasks!B5:G?valueRenderOption=UNFORMATTED_VALUE')).values||[];
+  if(JSON.stringify(head)!==JSON.stringify(["Task","Done","Completed in app (ET)","Added","Task ID","Archived"]))throw Error('Check the Tasks tab and headers.');
+  return values.map(([title,done,stamp,added,id,archived],i)=>({title:String(title||'').trim(),done:yes(done),stamp:String(stamp||''),id:String(id||''),archived:yes(archived),row:i+6})).filter(r=>r.title)
+ }
+ let rows=await readRows();
+ const match=t=>rows.filter(r=>t.id?r.id===t.id:key(r.title)===key(t.title)&&!r.archived);
+ if(target){
+  const found=match(target);
+  if(found.length>1)throw Error('Duplicate task names. Refresh and check the sheet.');
+  const row=found[0];
+  if((!row&&(target.id||target.remote))||row?.archived)throw Error('Task changed in Sheets. Refresh the list.');
+  const stamp=checked?day+' '+new Date().toLocaleTimeString('en-GB',{timeZone:'America/New_York'}):'';
+  if(!row&&action!=='archive'){
+   const id=crypto.randomUUID();
+   const res=await api('Tasks!B5:G:append?valueInputOption=RAW&includeValuesInResponse=true',{values:[[target.title,!!checked,stamp,day,id,false]]});
+   if(res.updates?.updatedData?.values?.[0]?.[4]!==id)throw Error('Refresh to verify this new task.');
+   target={...target,id}
+  }else if(row&&action!=='add'){
+   const range=action==='archive'?'G'+row.row:'C'+row.row+':D'+row.row;
+   const res=await api('Tasks!'+range+'?valueInputOption=RAW',{values:[action==='archive'?[true]:[checked,stamp]]},'PUT');
+   if(res.updatedRows!==1)throw Error('Refresh to verify the change.')
+  }
+  rows=await readRows();
+  const saved=match(target)[0];
+  if(action==='archive'?saved&&!saved.archived:!saved||saved.archived||(action==='toggle'&&saved.done!==checked))throw Error('Refresh to verify the task.')
+ }
+ const local=tasks.filter(t=>!t.remote&&!match(t).length&&!(action==='archive'&&t===target)&&!rows.some(r=>r.archived&&key(r.title)===key(t.title)));
+ const next=[];
+ for(const r of rows){
+  if(r.archived)continue;
+  const old=tasks.find(t=>r.id&&t.id?t.id===r.id:key(t.title)===key(r.title));
+  const done=r.done?(r.stamp.slice(0,10)||old?.done||(old?day:'prior')):'';
+  if(done&&done!==day)continue;
+  next.push({title:r.title,id:r.id,done,remote:true})
+ }
+ if(action==='add'&&$('newTask').value.trim()===target.title)$('newTask').value='';
+ if(!storeTasks([...next,...local])){tasks=[...next,...local];drawTasks();return 'Sheet updated. Device storage unavailable.'}
+ return action==='pull'?'Tasks refreshed from Sheets.':action==='archive'?'Task archived.':'Saved to Sheets.'
+}
+function sendTask(action,target,checked){
+ if(sheets.busy){drawTasks();return}
+ sheets.submit({kind:'tasks',reset:drawTasks,action,target,checked,run:api=>syncTasks(api,action,target,checked)})
+}
 function setupForms(){
  drawTasks();
  loadEditionTasks();
  offerTasks();
- $('todos').onsubmit=e=>{e.preventDefault();const title=$('newTask').value.trim();if(title&&storeTasks([...tasks,{title,done:''}]))$('newTask').value=''};
- $('taskList').onchange=e=>{e.stopPropagation();const i=Number(e.target.dataset.todo);storeTasks(tasks.map((t,j)=>i===j?{...t,done:e.target.checked?day:''}:t))};
- $('taskList').onclick=e=>{const b=e.target.closest('[data-remove]');if(b)storeTasks(tasks.filter((_,i)=>i!==Number(b.dataset.remove)))};
+ $('taskSync').onclick=()=>sendTask('pull');
+ $('todos').onsubmit=e=>{e.preventDefault();const title=$('newTask').value.trim();if(title)sendTask('add',{title},false);else sendTask('pull')};
+ $('taskList').onchange=e=>{e.stopPropagation();const task=tasks[Number(e.target.dataset.todo)];if(task)sendTask('toggle',task,e.target.checked)};
+ $('taskList').onclick=e=>{const b=e.target.closest('[data-remove]');if(b)sendTask('archive',tasks[Number(b.dataset.remove)])};
  $('meal').value=mealTime();
  $('nutrition').onsubmit=e=>{e.preventDefault();const text=$('food').value.trim();if(text)sheets.submit({kind:'food',text,date:$('foodDay').value,meal:$('meal').value,macros:['kcal','protein','carbs','fat'].map(k=>$(k).value===''?'':Number($(k).value))})};
 }
@@ -285,7 +339,7 @@ function mealTime(){const h=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Am
 function hasDraft(){return ['notes','food','newTask','kcal','protein','carbs','fat'].some(id=>$(id).value.trim())}
 function workout(k){return typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>'}
 function part(name,items){return '<section class="dayPart"><h2>'+name+'</h2>'+items+'</section>'}
-const todoForm='<form id="todos"><label for="newTask">To-do list</label><div id="taskList"></div><div class="addTask"><input id="newTask" autocomplete="off" maxlength="240" placeholder="Add a task" required><button>Add</button></div></form>';
+const todoForm='<form id="todos"><label for="newTask">To-do list</label><div id="taskList"></div><div class="addTask" style="grid-template-columns:minmax(0,1fr) auto auto"><input id="newTask" autocomplete="off" maxlength="240" placeholder="Add a task"><button>Add</button><button type="button" id="taskSync" aria-label="Refresh tasks from Google Sheets" style="padding:4px 7px;background:#e6eee9;color:#18493d;font-size:13px">↻ Tasks</button></div><small id="taskStatus" role="status" hidden style="grid-column:1/-1;padding-top:5px"></small></form>';
 const foodForm='<form id="nutrition"><label for="food">Food &amp; drink</label><div class="foodMeta"><select id="meal" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option></select><input type="date" required aria-label="Date eaten" id="foodDay" value="'+day+'"></div><textarea id="food" required maxlength="2000" rows="2" placeholder="What did you have? Include portions."></textarea><details><summary>Calories &amp; macros (optional)</summary><div class="macros">'+['Calories','Protein (g)','Carbs (g)','Fat (g)'].map((label,i)=>'<label>'+label+'<input type="number" min="0" step="any" inputmode="decimal" id="'+['kcal','protein','carbs','fat'][i]+'"></label>').join('')+'</div></details><button id="saveFood" type="submit">Save entry</button><div role="status" hidden id="foodStatus"></div></form>';
 const labels={conditioning:'Cardio',calisthenics:'Calisthenics',lifting:'Strength training',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Cult classic',album:'Album'};
 const exercises=['conditioning','calisthenics','lifting','flexibility'], state={};
@@ -555,11 +609,12 @@ app.onclick=e=>{
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='album')decorateAlbum($('task-album'));
 };
 const sheets=window.dailySheets();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sheets.connected&&!sheets.busy&&!hasDraft())sendTask('pull')});
 $('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text)sheets.submit({text,edition:data.date,workouts:exercises.map(k=>state[k].value).filter(Boolean)})};
 const refreshButton=$('refresh');
 let checking=false, lastCheck=0, navigating=false;
 async function checkPage(manual=false){
- if(sheets.busy){if(manual)message('Wait for feedback to finish saving.');return}
+ if(sheets.busy){if(manual)message('Wait for the save to finish.');return}
  if(navigating||refreshButton?.getAttribute('aria-busy')==='true'||(!manual&&(checking||document.hidden||Date.now()-lastCheck<1500)))return;
  if(hasDraft()){if(manual)message('Save or clear your entries first.');return}
  if(manual){refreshButton?.setAttribute('aria-busy','true');message('Refreshing page…')}
