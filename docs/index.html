@@ -16,7 +16,7 @@
   @media print{.swap,form,footer{display:none}}
   .mast,.towns{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .mast h1{font-size:clamp(30px,9vw,44px)}
-  #locate{padding:0;display:grid;place-items:center;width:46px;height:46px;flex:none;color:#ffda91;border:1px solid #ffffff42;background:#ffffff14}
+  #refresh,#locate{padding:0;display:grid;place-items:center;width:46px;height:46px;flex:none;color:#ffda91;border:1px solid #ffffff42;background:#ffffff14}
   #locate[aria-expanded="true"]{background:#ffda91;color:#18493d}
   #places{margin-top:15px;padding-top:8px;border-top:1px solid #ffffff40}
   #places button,#town{border:none;border-radius:12px;padding:10px 8px;min-height:44px;margin:5px 0;background:#f7f4ed;color:#18493d;width:100%;font-size:16px}
@@ -39,7 +39,7 @@
   #solarText:not(:empty),#localWeather{padding:5px 0 12px;font-size:13px}
   @media(max-width:420px){.conditions{font-size:15px;gap:8px}#edition{font-size:14px}.astro b{padding:0 3px}}
   @media print{header,.astro{background:white;color:black}header a,.astro b,#edition{color:black}.hills,#symbol,.astro svg{display:none}}
-  @media print{#places,#locate,#placeStatus{display:none}}
+  @media print{#places,#locate,#refresh,#placeStatus{display:none}}
   .exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .task.exercise{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:2px 10px;padding:9px 14px 15px;border-left:4px solid #d7a052;margin:9px 0}
   .exercise strong{font:700 clamp(16px,4.7vw,19px)/1.2 system-ui;color:#18493d}
@@ -72,9 +72,10 @@
   .album-feature:has(input:checked) .album-cover{opacity:.65}
   @media(max-width:540px){.briefing-grid{column-gap:8px}.briefing-grid h2{font-size:11px;letter-spacing:.55px}.briefing-copy{padding:12px;gap:12px}.task.album-feature{padding:6px 4px 1px;grid-template-rows:minmax(80px,1fr) auto 44px}.album-feature>span{font-size:11px}.briefing-copy p+p{font-size:13px}}
   
-body{padding-bottom:50px}header:has(#edition:empty){display:none}#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:20px;background:#18493d;color:white;padding:9px 16px;z-index:4;font-size:14px}#msg:empty{display:none}details{margin-top:14px;font-size:14px}summary{cursor:pointer;padding:10px 0;font-weight:600}#history{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#reply small{display:block;margin:6px 0}#reply button{margin:4px 0}#warning{color:#86502a}.task.album-feature .album-cover{min-height:105px}.task.album-feature .album-cover img{max-width:100%}
+body{padding-bottom:50px}header:has(#edition:empty)>:not(.mast){display:none}#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:20px;background:#18493d;color:white;padding:9px 16px;z-index:4;font-size:14px}#msg:empty{display:none}details{margin-top:14px;font-size:14px}summary{cursor:pointer;padding:10px 0;font-weight:600}#history{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#reply small{display:block;margin:6px 0}#reply button{margin:4px 0}#warning{color:#86502a}.task.album-feature .album-cover{min-height:105px}.task.album-feature .album-cover img{max-width:100%}
 @media(max-width:365px){.task.album-feature .swap{width:36px;min-width:0}}
-</style></head><body><header><div class="mast"><h1>The Daily</h1><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
+#refresh{margin-left:auto}#refresh[aria-busy=true] svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@media(max-width:360px){header{padding-inline:12px}.mast{gap:5px}.mast h1{font-size:26px}}@media(prefers-reduced-motion:reduce){#refresh[aria-busy=true] svg{animation:none}}
+</style></head><body><header><div class="mast"><h1>The Daily</h1><button id="refresh" type="button" title="Refresh entire page" aria-label="Refresh entire page"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
   <div id="edition"></div>
   <div id="places" hidden>
     <button id="here">Use current location</button>
@@ -111,4 +112,10 @@ body{padding-bottom:50px}header:has(#edition:empty){display:none}#msg{position:f
     </div>
   </div>
   <div id="solarText"></div>
-  <div id="localWeather" hidden aria-live="polite"><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div></header><div id="warning" role="status"></div><main id="app">Loading The Daily…</main><div id="msg" role="status"></div><script src="./standalone.js?v=8"></script></body></html>
+  <div id="localWeather" hidden aria-live="polite"><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div></header><div id="warning" role="status"></div><main id="app">Loading The Daily…</main><div id="msg" role="status"></div><script id="daily-loader" data-version="9">
+const entry=document.createElement('script');
+entry.src='./standalone.js?v='+document.currentScript.dataset.version+'&load='+Date.now();
+entry.onerror=()=>{document.getElementById('app').textContent='Unable to load The Daily. Check your connection and tap refresh.'};
+document.getElementById('refresh').onclick=()=>location.replace('./?refresh='+Date.now());
+document.head.appendChild(entry);
+</script></body></html>

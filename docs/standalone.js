@@ -76,7 +76,9 @@ const cache='daily.edition.v8',logKey='daily.activity.v7';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
 let timer;function message(t){$('msg').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3400)}
 if(location.hash.startsWith('#https://script.google.com/'))history.replaceState(null,'',location.pathname+location.search);
-let data=read(cache,null);
+const requested=new URLSearchParams(location.search).has('refresh');
+if(requested)history.replaceState(null,'',location.pathname);
+let data=read(cache,null),offline=false;
 async function getEdition(){
  const res=await fetch('./edition.json?ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(9000)});
  if(!res.ok)throw Error();
@@ -84,8 +86,10 @@ async function getEdition(){
  if(!/^\d{4}-\d\d-\d\d$/.test(x.date)||!x.album?.id||!x.quote)throw Error();
  return x
 }
-try{data=await getEdition();try{localStorage.setItem(cache,JSON.stringify(data))}catch{}}catch{if(!data){app.textContent='Unable to load this edition. ';let retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();app.append(retry);return}}
+try{data=await getEdition();try{localStorage.setItem(cache,JSON.stringify(data))}catch{}}catch{offline=true;if(!data){app.textContent='Unable to load this edition. ';let retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.replace('./?refresh='+Date.now());app.append(retry);return}}
 if(data.date!==day)$('warning').textContent='Showing the '+data.date+' edition. Today’s update is unavailable.';
+if(offline)$('warning').textContent='Could not check for updates. Showing saved edition from '+data.date+'.';
+else if(requested)message('Page refreshed');
 $('edition').textContent=new Date(data.date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
 $('forecastText').textContent='Tap the arrow to set your weather location';$('solarText').textContent='';
 const db=()=>read(logKey,{events:[],canto:1,finished:''});
@@ -110,12 +114,15 @@ function card(k){
  const content=k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
  return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'"><input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>'+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
-for(const k in labels){const last=db().events.filter(e=>e.edition===data.date&&e.key===k).pop();state[k]={value:exercises.includes(k)?data[k]:last?.value||data[k],checked:last?.action==='Checked'&&(!exercises.includes(k)||last.value===data[k])}}
+for(const k in labels){const events=db().events.filter(e=>e.edition===data.date&&e.key===k),last=events.at(-1),swap=events.filter(e=>e.action==='Swapped').at(-1);
+const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
+const value=!exercises.includes(k)&&swap&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
+state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
 '<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button>Save feedback</button><small>Notes and activity stay in this browser. Export before clearing site data.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
 showHistory();decorateAlbum($('task-album'));
-function record(k,action,value){return save({key:k,action,value,text:k==='album'?value.title:value})}
+function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
  const c=e.target;if(c.type!=='checkbox')return;
  if(c.dataset.canto){if(save({action:c.checked?'Read':'Unread',text:'Dante · '+n},{canto:n,finished:c.checked?day:''}))$('reading').textContent=readingHint_(n,c.checked);else c.checked=!c.checked;return}
@@ -130,9 +137,36 @@ app.onclick=e=>{
 };
 $('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text&&save({action:'Feedback',text,workouts:exercises.map(k=>state[k].value)}))$('notes').value=''};
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db(),null,2)],{type:'application/json'}));a.download='Daily-log-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
-let checkedAt=Date.now();
-async function refresh(){if(document.hidden||$('notes').value||Date.now()-checkedAt<60000)return;checkedAt=Date.now();try{const x=await getEdition();if(day!==today()||x.date>data.date||(x.date===data.date&&x.lifting!==data.lifting))location.reload()}catch{}}
-document.addEventListener('visibilitychange',refresh);setInterval(refresh,600000);
+const refreshButton=$('refresh');
+let checking=false, lastCheck=0, navigating=false;
+async function checkPage(manual=false){
+ if(navigating||refreshButton?.getAttribute('aria-busy')==='true'||(!manual&&(checking||document.hidden||Date.now()-lastCheck<1500)))return;
+ if($('notes').value.trim()){if(manual)message('Save or clear your workout notes first.');return}
+ if(manual){refreshButton?.setAttribute('aria-busy','true');message('Refreshing page…')}
+ checking=true;lastCheck=Date.now();
+ try{
+  const target='./?'+(manual?'refresh':'updated')+'='+Date.now();
+  const [x,html]=await Promise.all([getEdition(),fetch(target,{cache:'no-store',signal:AbortSignal.timeout(9000)}).then(r=>{if(!r.ok)throw Error();return r.text()})]);
+  const version=html.match(/id="daily-loader" data-version="([^"]+)"/)?.[1];
+  if(!version||x.date<data.date)throw Error();
+  if($('notes').value.trim()||navigating)return;
+  if(manual||offline||day!==today()||version!==$('daily-loader')?.dataset.version||JSON.stringify(x)!==JSON.stringify(data)){
+   navigating=true;try{localStorage.setItem(cache,JSON.stringify(x))}catch{}
+   location.replace(target);
+  }else $('warning').textContent=data.date===today()?'':'Showing the '+data.date+' edition. Today’s update is unavailable.';
+ }catch{
+  if(manual)message('Refresh failed. Keeping the current page.');
+  $('warning').textContent='Could not check for updates. Showing '+data.date+'.';
+ }finally{checking=false;if(!navigating)refreshButton?.removeAttribute('aria-busy')}
+}
+if(refreshButton)refreshButton.onclick=()=>checkPage(true);
+else checkPage();
+const resume=()=>checkPage(false);
+document.addEventListener('visibilitychange',resume);
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+window.addEventListener('focus',resume);
+window.addEventListener('online',resume);
+setInterval(resume,300000);
   (function(){
     const el=id=>document.getElementById(id),arrow=el('locate'),panel=el('places'),notice=el('placeStatus'),edition=el('edition'),original=edition.textContent,box=el('localWeather'),key='daily.weather.v1';
 
