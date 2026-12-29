@@ -1,18 +1,17 @@
 "use strict";
 window.dailySheets=function(){
- const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',status=$('sheetStatus'),connect=$('connectSheets'),forget=$('forgetSheets'),panel=$('sheetSetup');
+ const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',status=$('sheetStatus');
  const webClient='655655596216-12aocko6lfvl307549udukvsv7imosef.apps.googleusercontent.com';
  let config=null,token='',expiry=0,busy=false,ready=false,auth=null;
  try{config=JSON.parse(localStorage.getItem(configKey))}catch{}
  const submit=$('saveFeedback'),notes=$('notes');
  let draft=null,sending=false;
  function report(t){
-  status.textContent=t;forget.hidden=!config;
-  connect.textContent=config?'Check connection':'Connect Google Sheets';
-  submit.textContent=busy&&sending?'Saving…':'Save to Google Sheets';
-  notes.readOnly=submit.disabled=connect.disabled=forget.disabled=busy
+  status.textContent=t;status.hidden=!t;
+  submit.textContent=busy&&sending?'Saving…':'Save feedback';
+  notes.readOnly=submit.disabled=busy
  }
- function setup(){ $('sheetFields').hidden=!!config;report(config?'':'Connect your tracker below to save feedback.')}
+ function setup(){ $('sheetFields').hidden=true;report('')}
  async function api(path,body){
   const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+config.sheet+'/values/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000),redirect:'error'});
   if(!r.ok){
@@ -36,7 +35,7 @@ window.dailySheets=function(){
   try{
    const title=(await api('Feedback!B5:F5')).values?.[0];
    if(JSON.stringify(title)!==JSON.stringify(['Submitted (ET)','Edition','Your feedback','Planned workout','Submission ID']))throw Error('Feedback headers changed. Nothing sent.');
-   if(!sending)return finish('Connected to Google Sheets.');
+   
    const e=draft;
    if(e.attempted){
     const rows=(await api('Feedback!F6:F')).values||[];
@@ -62,7 +61,7 @@ window.dailySheets=function(){
    if(!account.ok)return fail('Could not verify Google account.');
    const user=await account.json();
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.email.toLowerCase()+'|'+config.sheet));
-   if(!user.email_verified||Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='14997ffbd19fa0126130dc703be1e135760de02978d903b8d89e257358440ef7')return fail('Choose the dedicated Daily account and tracker.');
+   if(!user.email_verified||Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='14997ffbd19fa0126130dc703be1e135760de02978d903b8d89e257358440ef7'){ $('sheetFields').hidden=false;$('sheetUrl').value=config.sheet;return fail('Choose the dedicated Daily account and tracker.')}
    token=response.access_token;expiry=Date.now()+(Number(response.expires_in||3600)-60)*1000;
    try{localStorage.setItem(configKey,JSON.stringify(config))}catch{} $('sheetFields').hidden=true;await write()
   }catch{fail('Could not verify authorization.')}
@@ -70,20 +69,20 @@ window.dailySheets=function(){
  function load(){
   if(ready||$('identityLib'))return;
   const s=document.createElement('script');s.id='identityLib';s.src='https://accounts.google.com/gsi/client';s.async=true;
-  s.onload=()=>{ready=true;connect.disabled=busy;if(!busy&&status.textContent.startsWith('Loading Google'))report('Google sign-in ready. Try again.')};
+  s.onload=()=>{ready=true;if(!busy&&status.textContent.startsWith('Loading Google'))report('Google sign-in ready. Try again.')};
   s.onerror=()=>{s.remove();report('Google sign-in unavailable. Try again online.')};
   document.head.append(s)
  }
- panel.ontoggle=()=>{if(panel.open)load()};
+
  function start(entry){
   if(busy)return;
   sending=!!entry;
   if(entry&&(!draft||draft.text!==entry.text))draft={...entry,time:new Date().toISOString(),syncId:crypto.randomUUID()};
   if(token&&Date.now()<expiry)return write();
   if(!ready){load();report('Loading Google sign-in. Tap again when ready.');return}
-  if(!$('sheetFields').hidden){
+  if(!config||!$('sheetFields').hidden){
    const sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
-   if(!sheet){panel.open=true;return finish('Enter your private tracker link below, then tap Save.')}
+   if(!sheet){$('sheetFields').hidden=false;return finish('Enter your tracker link once on this device, then tap Save.')}
    config={sheet}
   }
   try{
@@ -92,16 +91,15 @@ window.dailySheets=function(){
    auth.requestAccessToken({prompt:$('sheetFields').hidden?'':'select_account'})
   }catch{fail('Google sign-in could not open.')}
  };
- connect.onclick=()=>start(null);
- notes.addEventListener('focus',load);
+ notes.addEventListener('focus',()=>{load();if(!config&&!$('sheetUrl').value)$('sheetFields').hidden=false});
  setup();
  if(config)load();
- forget.onclick=()=>{if(busy)return;token='';config=null;auth=null;localStorage.removeItem(configKey);$('sheetUrl').value='';setup();report('Disconnected on this device.')};
+
  const tracker=location.hash.match(/^#tracker=([a-zA-Z0-9_-]{25,})$/)?.[1];
  if(tracker){
    history.replaceState(null,'',location.pathname+location.search);
-   if(!config)$('sheetUrl').value=tracker;
-   panel.open=true;panel.scrollIntoView({block:'center'});
+   if(!config){$('sheetUrl').value=tracker;load()}
+   notes.scrollIntoView({block:'center'});
  }
  return {get busy(){return busy},submit:start}
 };
@@ -209,10 +207,9 @@ function article(title){
 }
 const db=()=>read(logKey,{events:[],canto:1,finished:''});
 function save(event,extra={}){
- try{const s=db();Object.assign(s,extra);s.events.push({time:new Date().toISOString(),day,edition:data.date,...event});localStorage.setItem(logKey,JSON.stringify(s));showHistory();message('Saved on this device');return true}
+ try{const s=db();Object.assign(s,extra);s.events.push({time:new Date().toISOString(),day,edition:data.date,...event});localStorage.setItem(logKey,JSON.stringify(s));message('Saved on this device');return true}
  catch{message('Could not save. Check device storage.');return false}
 }
-function showHistory(){$('history').textContent=db().events.slice(-60).reverse().map(x=>x.day+' · '+x.action+' · '+x.text).join('\n\n')||'No entries on this device yet.'}
 
 function workouts(){
  return '<h2>MOVEMENT &amp; RECOVERY</h2>'+exercises.map(k=>typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>').join('')
@@ -235,8 +232,8 @@ const value=!exercises.includes(k)&&swap&&(k!=="read"||essays.some(e=>e[0]===swa
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
-'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><button id="saveFeedback" type="submit">Save to Google Sheets</button><small>Feedback goes directly to your tracker. Keep this page open until the save is confirmed.</small><details><summary>Activity log</summary><p id="history"></p><button type="button" id="export">Export log</button></details></form><div role="status" id="sheetStatus"></div><details id="sheetSetup"><summary>Google Sheets · Workout feedback</summary><div id="sheetFields"><label for="sheetUrl">Private tracker link</label><input id="sheetUrl" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><small>Use your dedicated account. Google requests spreadsheet access across the account. This app checks the tracker and appends new feedback, workout plans and timestamps to Feedback. Previous local entries stay here. Reauthorize when prompted.</small><button type="button" id="connectSheets">Connect Google Sheets</button><button type="button" id="forgetSheets" hidden>Disconnect</button></details><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
-showHistory();decorateAlbum($('task-album'));
+'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><div id="sheetFields" hidden><label for="sheetUrl">Tracker link for this device</label><input id="sheetUrl" style="width:100%;box-sizing:border-box;padding:8px;font-size:16px" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><button id="saveFeedback" type="submit">Save feedback</button><div role="status" hidden id="sheetStatus"></div></form><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
+decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
  const c=e.target;if(c.type!=='checkbox')return;
@@ -271,11 +268,10 @@ app.onclick=e=>{
 };
 const sheets=window.dailySheets();
 $('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text)sheets.submit({text,edition:data.date,workouts:exercises.map(k=>state[k].value)})};
-$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db(),null,2)],{type:'application/json'}));a.download='Daily-log-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 const refreshButton=$('refresh');
 let checking=false, lastCheck=0, navigating=false;
 async function checkPage(manual=false){
- if(sheets.busy||$('sheetSetup').open){if(manual)message('Close Sheets setup after saving to refresh.');return}
+ if(sheets.busy){if(manual)message('Wait for feedback to finish saving.');return}
  if(navigating||refreshButton?.getAttribute('aria-busy')==='true'||(!manual&&(checking||document.hidden||Date.now()-lastCheck<1500)))return;
  if($('notes').value.trim()){if(manual)message('Save or clear your workout notes first.');return}
  if(manual){refreshButton?.setAttribute('aria-busy','true');message('Refreshing page…')}
@@ -285,7 +281,7 @@ async function checkPage(manual=false){
   const [x,html]=await Promise.all([getEdition(),fetch(target,{cache:'no-store',signal:AbortSignal.timeout(9000)}).then(r=>{if(!r.ok)throw Error();return r.text()})]);
   const version=html.match(/id="daily-loader" data-version="([^"]+)"/)?.[1];
   if(!version||x.date<data.date)throw Error();
-  if(sheets.busy||$('sheetSetup').open||$('notes').value.trim()||navigating)return;
+  if(sheets.busy||$('notes').value.trim()||navigating)return;
   if(manual||offline||day!==today()||version!==$('daily-loader')?.dataset.version||JSON.stringify(x)!==JSON.stringify(data)){
    navigating=true;try{localStorage.setItem(cache,JSON.stringify(x))}catch{}
    location.replace(target);
