@@ -1,6 +1,6 @@
 "use strict";
 (async function(){
-const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ8qmQ5GBnJ9shOYGE"},{"title":"The Universe Smiles Upon You — Khruangbin (2015)","id":"2OPcQNLP8DQVumD8kBRAH3"}],"nature":["Sketch the outline of a tree.","Look for a bird and note how it moves."],"read":["Read one poem twice.","Read the opening paragraph of a classic novel aloud."],"creative":["Play a short melody and vary its rhythm.","Photograph a reflection."],"mind":["Pause for one quiet minute.","Name five colors around you."],"joy":["Make time for a favorite film.","Pick a book for tonight."]};
+const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ8qmQ5GBnJ9shOYGE"},{"title":"The Universe Smiles Upon You — Khruangbin (2015)","id":"2OPcQNLP8DQVumD8kBRAH3"},{"title":"The Dark Side of the Moon — Pink Floyd (1973)","id":"4LH4d3cOWNNsVw41Gqt2kv"},{"title":"Random Access Memories — Daft Punk (2013)","id":"4m2880jivSbbyEGAKfITCa"},{"title":"Ladies of the Canyon — Joni Mitchell (1970)","id":"7JOdtLDLyXJIppDRB7kxr9"},{"title":"Songs in the Key of Life — Stevie Wonder (1976)","id":"6YUCc2RiXcEKS9ibuZxjt0"},{"title":"Is This It — The Strokes (2001)","id":"3EeZu1PTUY341mnNEiyiYl"},{"title":"A Love Supreme — John Coltrane (1965)","id":"5mHaZSJyH9DJcOlq1HVsjh"},{"title":"Lemonade — Beyoncé (2016)","id":"4X6b6POxbjX9inC7TWQd54"},{"title":"Nevermind — Nirvana (1991)","id":"5fftlCplrjhybPtzWNFjpA"},{"title":"Abbey Road — The Beatles (1969)","id":"0ETFjACtuP2ADo6LFhL6HN"},{"title":"To Pimp a Butterfly — Kendrick Lamar (2015)","id":"6w7lqIsvDPgTChMrPw5oIL"},{"title":"Rumours — Fleetwood Mac (1977)","id":"1bt6q2SruMsBtcerNVtpZB"},{"title":"Thriller — Michael Jackson (1982)","id":"6JwMaTXGhIORvOXpOotryr"},{"title":"In Rainbows — Radiohead (2007)","id":"7eyQXxuf2nGj9d2367Gi5f"},{"title":"What’s Going On — Marvin Gaye (1971)","id":"2v6ANhWhZBUKkg6pJJBs3B"},{"title":"The Rise and Fall of Ziggy Stardust and the Spiders from Mars — David Bowie (1972)","id":"48D1hRORqJq52qsnUYZX56"}],"nature":["Sketch the outline of a tree.","Look for a bird and note how it moves."],"read":["Read one poem twice.","Read the opening paragraph of a classic novel aloud."],"creative":["Play a short melody and vary its rhythm.","Photograph a reflection."],"mind":["Pause for one quiet minute.","Name five colors around you."],"joy":["Make time for a favorite film.","Pick a book for tonight."]};
   const knownArt={
     '4LH4d3cOWNNsVw41Gqt2kv':'https://cdn.mos.cms.futurecdn.net/r8ZkXfg2EE9RuQF2VngxfZ.jpg',
     '1weenld61qoidwYuZ1GESA':'https://www.dutchvinyl.com.au/cdn/shop/files/888751119215_k75mqZX_1200x1200.webp?v=1772106079',
@@ -44,7 +44,7 @@ const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ
     const coverSource=coverMetadata?.href;
     if(coverMetadata)coverMetadata.replaceWith(document.createTextNode(coverMetadata.textContent));
     card.querySelectorAll("img,.album-cover,.album-kicker,span .lifeLabel").forEach(n=>n.remove());
-    const original=card.querySelector("input")?.getAttribute("aria-label")?.trim()||spotify.textContent;
+    const original="Album: "+spotify.textContent.trim();
     const parsed=original.match(/^Album:\s*(.+?)\s+[—–]\s+(.+?)\s*\((\d{4})\)/i);
     const title=parsed?.[1]||spotify.textContent.replace(/^Album:\s*/i,""),artist=parsed?.[2]||"";
     if(/^Album:\s*/i.test(spotify.textContent))spotify.textContent=spotify.textContent.replace(/^Album:\s*/i,"");
@@ -53,7 +53,7 @@ const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ
     const cover=document.createElement("a");cover.className="album-cover";cover.href=spotify.href;cover.target="_blank";cover.rel="noopener noreferrer";cover.setAttribute("aria-label","Listen to "+title+" on Spotify");
     const fallback=document.createElement("span");fallback.className="art-fallback";fallback.textContent="♫ Loading cover…";cover.append(fallback);
     card.prepend(cover);
-    fillCover(cover,spotify.href,albumId,title,artist,[oldImage,coverSource,knownArt[albumId],data.album.id===albumId?data.album.cover:null]).catch(()=>{if(cover.isConnected&&cover.querySelector(".art-fallback"))cover.querySelector(".art-fallback").textContent="Open album in Spotify"});
+    fillCover(cover,spotify.href,albumId,title,artist,[oldImage,coverSource,knownArt[albumId],state.album.value.cover]).catch(()=>{if(cover.isConnected&&cover.querySelector(".art-fallback"))cover.querySelector(".art-fallback").textContent="Open album in Spotify"});
   }
 function canto_(number,done) {
   const part=number<=34?0:number<=67?1:2;
@@ -112,7 +112,7 @@ function guide(t){
 function card(k){
  const v=state[k].value,txt=k==='album'?'Album: '+v.title:v,ex=exercises.includes(k),body=txt.replace(/^(Cardio|Strength & Core|Stretching & Mobility|Nature|Read|Creative|Mindfulness|Look forward to):\s*/i,'');
  const content=k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
- return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'"><input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>'+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
+ return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'">'+(k==='album'?'':'<input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>')+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
 for(const k in labels){const events=db().events.filter(e=>e.edition===data.date&&e.key===k),last=events.at(-1),swap=events.filter(e=>e.action==='Swapped').at(-1);
 const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
@@ -128,10 +128,29 @@ app.onchange=e=>{
  if(c.dataset.canto){if(save({action:c.checked?'Read':'Unread',text:'Dante · '+n},{canto:n,finished:c.checked?day:''}))$('reading').textContent=readingHint_(n,c.checked);else c.checked=!c.checked;return}
  const k=c.closest('.task').dataset.key;if(record(k,c.checked?'Checked':'Unchecked',state[k].value))state[k].checked=c.checked;else c.checked=!c.checked;
 };
+function nextAlbum(){
+ const choices=[...options.album,...(Array.isArray(data.albumArchive)?data.albumArchive:[]),data.album];
+ const key=a=>norm(a.title).replace(/[^a-z0-9]/g,'');
+ const used=new Map(),seen=new Set(),ids=new Set();
+ for(const e of db().events)if(e.key==='album'&&e.value?.title){
+  if(e.original?.title&&!used.has(key(e.original)))used.set(key(e.original),Date.parse(e.time)-1);
+  used.set(key(e.value),Date.parse(e.time));
+ }
+ const current=state.album.value;
+ used.set(key(data.album),Math.max(used.get(key(data.album))||0,Date.parse(data.date+'T05:00:00Z')));
+ const valid=choices.filter(a=>{
+   if(!a?.title||!/^\w{22}$/.test(a.id)||ids.has(a.id)||seen.has(key(a))||a.id===current.id||key(a)===key(current))return false;
+   ids.add(a.id);seen.add(key(a));return true;
+ });
+ const offset=Math.floor(Date.parse(data.date)/86400000)%valid.length;
+ valid.push(...valid.splice(0,offset));
+ valid.sort((a,b)=>(used.get(key(a))||0)-(used.get(key(b))||0));
+ return valid[0];
+}
 app.onclick=e=>{
  const b=e.target.closest('.swap');if(!b)return;
  const row=b.closest('.task'),k=row.dataset.key,items=[data[k],...options[k]].filter((v,i,a)=>i===a.findIndex(x=>(x.id||x)===(v.id||v)));
- const index=items.findIndex(v=>(v.id||v)===(state[k].value.id||state[k].value)),v=items[(index+1)%items.length];
+ const index=items.findIndex(v=>(v.id||v)===(state[k].value.id||state[k].value)),v=k==="album"?nextAlbum():items[(index+1)%items.length];
  if(!record(k,'Swapped',v))return;
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='album')decorateAlbum($('task-album'));
 };
@@ -220,7 +239,7 @@ setInterval(resume,300000);
         const summary=v==null?'Forecast':v===0?'☀️ Clear':v<3?'🌤️ Partly cloudy':v===3?'☁️ Overcast':v<50?'🌫️ Fog':v<60?'🌦️ Drizzle':v<70?'🌧️ Rain':v<80?'🌨️ Snow':v<83?'🌦️ Showers':v<90?'🌨️ Snow showers':'⛈️ Thunderstorms';
         weather.textContent=summary.replace(/^[^a-z]+/i,'')+' · High '+Math.round(high)+'°F · Low '+Math.round(low)+'°F';
         weather.textContent+=' · Precipitation '+(Number.isFinite(rain)?rain+'%':'unavailable');
-        el('wxDay').textContent=d.time[0]+' · Local time · ';
+        box.title='Open-Meteo · '+d.time[0]+' · Local time';
         edition.textContent=original.split('|')[0].trim()+' | '+label;
         solar.hidden=true;drawSky(d.time[0],clock(d.sunrise[0]),clock(d.sunset[0]));
         box.hidden=false;notice.textContent='';open(false);
