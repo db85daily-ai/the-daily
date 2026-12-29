@@ -1,15 +1,22 @@
 "use strict";
 window.dailySheets=function(){
- const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',status=$('sheetStatus');
+ const $=id=>document.getElementById(id),configKey='daily.sheets.config.v1',scope='https://www.googleapis.com/auth/spreadsheets',baseStatus=$('sheetStatus');
  const webClient='655655596216-12aocko6lfvl307549udukvsv7imosef.apps.googleusercontent.com';
  let config=null,token='',expiry=0,busy=false,ready=false,auth=null;
  try{config=JSON.parse(localStorage.getItem(configKey))}catch{}
- const submit=$('saveFeedback'),notes=$('notes');
+ let status=baseStatus,submit=$('saveFeedback'),notes=$('notes');
+ const drafts={};let kind='feedback';
+ function select(kindName){
+  kind=kindName;
+  const food=kind==='food';
+  submit=$(food?'saveFood':'saveFeedback');notes=$(food?'food':'notes');status=food?$('foodStatus'):baseStatus;
+  if(!busy)submit.before($('sheetFields'))
+ }
  let draft=null,sending=false;
  function report(t){
   status.textContent=t;status.hidden=!t;
-  submit.textContent=busy&&sending?'Saving…':'Save feedback';
-  notes.readOnly=submit.disabled=busy
+  submit.textContent=busy&&sending?'Saving…':kind==='food'?'Save entry':'Save feedback';
+  for(const id of ['notes','food','saveFeedback','saveFood','meal','foodDay','kcal','protein','carbs','fat','sheetUrl'])$(id).disabled=busy
  }
  function setup(){ $('sheetFields').hidden=true;report('')}
  async function api(path,body){
@@ -23,7 +30,7 @@ window.dailySheets=function(){
     if(['ACCESS_TOKEN_SCOPE_INSUFFICIENT','insufficientPermissions'].includes(reason)){
      token='';throw Error('Please grant Google Sheets access.');
     }
-    throw Error(body?'Google denied the write. Check edit access and protected ranges on Feedback.':'Google denied read access to the tracker. Check account and API restrictions.');
+    throw Error(body?'Google denied the write. Check edit access and protected ranges on the tracker.':'Google denied read access to the tracker. Check account and API restrictions.');
    }
    throw Error('Sheets request failed. Try again.')
   }
@@ -33,25 +40,26 @@ window.dailySheets=function(){
  async function write(){
   busy=true;report(sending?'Saving to Google Sheets…':'Checking tracker…');
   try{
-   const title=(await api('Feedback!B5:F5')).values?.[0];
-   if(JSON.stringify(title)!==JSON.stringify(['Submitted (ET)','Edition','Your feedback','Planned workout','Submission ID']))throw Error('Feedback headers changed. Nothing sent.');
+   const food=kind==='food',tab=food?'Nutrition':'Feedback',end=food?'K':'F',idCol=food?'J':'F';
+   const title=(await api(tab+'!B5:'+end+'5')).values?.[0];
+   if(JSON.stringify(title)!==JSON.stringify(food?["Submitted (ET)","Date eaten","Meal","Food, drink and portions","Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)","Submission ID","Nutrition source"]:['Submitted (ET)','Edition','Your feedback','Planned workout','Submission ID']))throw Error(tab+' headers changed. Nothing sent.');
    
    const e=draft;
    if(e.attempted){
-    const rows=(await api('Feedback!F6:F')).values||[];
+    const rows=(await api(tab+'!'+idCol+'6:'+idCol)).values||[];
     const existing=rows.find(row=>row[0]===e.syncId);
     if(existing){
      return success()
     }
    }
-   const row=[et(e.time),e.edition,e.text,e.workouts.join('\n'),e.syncId];
+   const row=food?[et(e.time),e.date,e.meal,e.text,...e.macros,e.syncId,e.macros.some(v=>v!=='')?'User entered':'']:[et(e.time),e.edition,e.text,e.workouts.join('\n'),e.syncId];
    e.attempted=true;
-   const result=await api('Feedback!B5:F:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{values:[row]});
-   if(result.updates?.updatedRows!==1||result.updates?.updatedData?.values?.[0]?.[4]!==e.syncId)throw Error('Tap Save again to check the submission.');
+   const result=await api(tab+'!B5:'+end+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS&includeValuesInResponse=true',{values:[row]});
+   if(result.updates?.updatedRows!==1||result.updates?.updatedData?.values?.[0]?.[food?8:4]!==e.syncId)throw Error('Tap Save again to check the submission.');
    success()
   }catch(e){finish((sending?'Save unconfirmed. ':'')+e.message)}
  }
- function success(){notes.value='';draft=null;finish('Saved to Google Sheets.')}
+ function success(){notes.value='';if(kind==='food')for(const id of ['kcal','protein','carbs','fat'])$(id).value='';delete drafts[kind];draft=null;finish(kind==='food'?'Saved to Nutrition.':'Saved to Google Sheets.')}
  function finish(t){busy=false;sending=false;report(t)}
  function fail(t){token='';finish(t)}
  async function authorized(response){
@@ -77,7 +85,9 @@ window.dailySheets=function(){
  function start(entry){
   if(busy)return;
   sending=!!entry;
-  if(entry&&(!draft||draft.text!==entry.text))draft={...entry,time:new Date().toISOString(),syncId:crypto.randomUUID()};
+  select(entry.kind||'feedback');
+  const key=JSON.stringify(entry);draft=drafts[kind];
+  if(!draft||draft.key!==key)draft=drafts[kind]={...entry,key,time:new Date().toISOString(),syncId:crypto.randomUUID()};
   if(token&&Date.now()<expiry)return write();
   if(!ready){load();report('Loading Google sign-in. Tap again when ready.');return}
   if(!config||!$('sheetFields').hidden){
@@ -91,7 +101,7 @@ window.dailySheets=function(){
    auth.requestAccessToken({prompt:$('sheetFields').hidden?'':'select_account'})
   }catch{fail('Google sign-in could not open.')}
  };
- notes.addEventListener('focus',()=>{load();if(!config&&!$('sheetUrl').value)$('sheetFields').hidden=false});
+ for(const id of ['food','notes'])$(id).addEventListener('focus',()=>{if(busy)return;select(id==='food'?'food':'feedback');load();if(!config&&!$('sheetUrl').value)$('sheetFields').hidden=false});
  setup();
  if(config)load();
 
@@ -211,11 +221,31 @@ function save(event,extra={}){
  catch{message('Could not save. Check device storage.');return false}
 }
 
-function workouts(){
- return '<h2>MOVEMENT &amp; RECOVERY</h2>'+exercises.map(k=>typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>').join('')
+const tasksKey='daily.todos.v1';
+let tasks=read(tasksKey,[]).filter(t=>!t.done||t.done===day);
+function drawTasks(){
+ $('taskList').innerHTML=tasks.map((t,i)=>'<div class="todoRow"><label><input type="checkbox" data-todo="'+i+'" '+(t.done?'checked':'')+'><span>'+esc(t.title)+'</span></label><button type="button" data-remove="'+i+'" aria-label="Remove '+esc(t.title)+'">×</button></div>').join('')
 }
-const labels={conditioning:'Cardio',lifting:'Strength & Core',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Cult classic',album:'Album'};
-const exercises=['conditioning','lifting','flexibility'], state={};
+function storeTasks(next){
+ try{localStorage.setItem(tasksKey,JSON.stringify(next));tasks=next;drawTasks();return true}
+ catch{message('Could not save this list on your device.');drawTasks();return false}
+}
+function setupForms(){
+ drawTasks();
+ $('todos').onsubmit=e=>{e.preventDefault();const title=$('newTask').value.trim();if(title&&storeTasks([...tasks,{title,done:''}]))$('newTask').value=''};
+ $('taskList').onchange=e=>{e.stopPropagation();const i=Number(e.target.dataset.todo);storeTasks(tasks.map((t,j)=>i===j?{...t,done:e.target.checked?day:''}:t))};
+ $('taskList').onclick=e=>{const b=e.target.closest('[data-remove]');if(b)storeTasks(tasks.filter((_,i)=>i!==Number(b.dataset.remove)))};
+ $('meal').value=mealTime();
+ $('nutrition').onsubmit=e=>{e.preventDefault();const text=$('food').value.trim();if(text)sheets.submit({kind:'food',text,date:$('foodDay').value,meal:$('meal').value,macros:['kcal','protein','carbs','fat'].map(k=>$(k).value===''?'':Number($(k).value))})};
+}
+function mealTime(){const h=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date()));return h<5?'Snack':h<11?'Breakfast':h<15?'Lunch':h<17?'Snack':'Dinner'}
+function hasDraft(){return ['notes','food','newTask','kcal','protein','carbs','fat'].some(id=>$(id).value.trim())}
+function workout(k){return typeof data[k]==='string'&&data[k].trim()?card(k):'<p>'+labels[k]+' unavailable for this edition.</p>'}
+function part(name,items){return '<section class="dayPart"><h2>'+name+'</h2>'+items+'</section>'}
+const todoForm='<form id="todos"><label for="newTask">To-do list</label><div id="taskList"></div><div class="addTask"><input id="newTask" autocomplete="off" maxlength="240" placeholder="Add a task" required><button>Add</button></div></form>';
+const foodForm='<form id="nutrition"><label for="food">Food &amp; drink</label><div class="foodMeta"><select id="meal" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option></select><input type="date" required aria-label="Date eaten" id="foodDay" value="'+day+'"></div><textarea id="food" required maxlength="2000" rows="2" placeholder="What did you have? Include portions."></textarea><details><summary>Calories &amp; macros (optional)</summary><div class="macros">'+['Calories','Protein (g)','Carbs (g)','Fat (g)'].map((label,i)=>'<label>'+label+'<input type="number" min="0" step="any" inputmode="decimal" id="'+['kcal','protein','carbs','fat'][i]+'"></label>').join('')+'</div></details><button id="saveFood" type="submit">Save entry</button><div role="status" hidden id="foodStatus"></div></form>';
+const labels={conditioning:'Cardio',calisthenics:'Calisthenics',lifting:'Strength training',flexibility:'Stretching & Mobility',nature:'Nature',read:'Reading',creative:'Creative practice',mind:'Mindfulness',joy:'Cult classic',album:'Album'};
+const exercises=['conditioning','calisthenics','lifting','flexibility'], state={};
 function guide(t){
  let parts=[String(t)], keys=Object.keys(data.guides||{}).sort((a,b)=>b.length-a.length);
  for(const k of keys){if(!k)continue;parts=parts.flatMap(p=>{if(typeof p!=='string')return [p];const i=p.toLowerCase().indexOf(k.toLowerCase());if(i<0)return [p];return [p.slice(0,i),{html:link(data.guides[k],p.slice(i,i+k.length))},p.slice(i+k.length)]})}
@@ -260,7 +290,7 @@ function movieCard(title){
 }
 function card(k){
  if(k==='nature')return trailCard();
- const v=state[k].value,txt=k==='album'?'Album: '+v.title:v,ex=exercises.includes(k),body=txt.replace(/^(Cardio|Strength & Core|Stretching & Mobility|Nature|Read|Creative|Mindfulness|Look forward to):\s*/i,'');
+ const v=state[k].value,txt=k==='album'?'Album: '+v.title:v,ex=exercises.includes(k),body=txt.replace(/^(Cardio|Calisthenics|Strength & Core|Stretching & Mobility|Nature|Read|Creative|Mindfulness|Look forward to):\s*/i,'');
  const content=k==='joy'?movieCard(v):k==='read'?article(v):k==='album'?link('https://open.spotify.com/album/'+v.id,v.title):ex?body.split(' • ').map((p,i)=>'<span class="'+(i?'moveStep':'sessionMeta')+'">'+guide(p)+'</span>').join(''):'<small class="lifeLabel">'+labels[k]+'</small>'+esc(body);
  return '<div id="task-'+k+'" data-key="'+k+'" class="task'+(ex?' exercise':'')+'">'+(k==='album'?'':'<input type="checkbox" aria-label="'+esc(txt)+'" '+(state[k].checked?'checked':'')+'>')+(ex?'<strong>'+labels[k]+'</strong>':'')+'<span>'+content+'</span>'+(ex||(k==='joy'&&movies.length<2)?'':'<button class="swap" aria-label="Swap '+labels[k]+'">↻</button>')+'</div>'
 }
@@ -269,8 +299,12 @@ const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
 const value=!exercises.includes(k)&&swap&&(k!=="joy"||options.joy.includes(swap.value))&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
-app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+workouts()+
-'<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><div id="sheetFields" hidden><label for="sheetUrl">Tracker link for this device</label><input id="sheetUrl" style="width:100%;box-sizing:border-box;padding:8px;font-size:16px" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><button id="saveFeedback" type="submit">Save feedback</button><div role="status" hidden id="sheetStatus"></div></form><h2>LIFE ENRICHMENT</h2>'+card('nature')+card('read')+canto_(n,done)+card('creative')+'<h2>EVENING</h2>'+card('mind')+card('joy')+'<p>'+esc(data.reflection)+'</p>';
+app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+
+ part('MORNING',workout('conditioning')+workout('calisthenics'))+
+ part('AFTERNOON',todoForm+card('nature')+card('read')+canto_(n,done)+workout('lifting'))+
+ part('EVENING',workout('flexibility')+card('joy'))+
+ '<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><div id="sheetFields" hidden><label for="sheetUrl">Tracker link for this device</label><input id="sheetUrl" style="width:100%;box-sizing:border-box;padding:8px;font-size:16px" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><button id="saveFeedback" type="submit">Save feedback</button><div role="status" hidden id="sheetStatus"></div></form>'+foodForm;
+setupForms();
 decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
@@ -305,13 +339,13 @@ app.onclick=e=>{
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='album')decorateAlbum($('task-album'));
 };
 const sheets=window.dailySheets();
-$('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text)sheets.submit({text,edition:data.date,workouts:exercises.map(k=>state[k].value)})};
+$('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text)sheets.submit({text,edition:data.date,workouts:exercises.map(k=>state[k].value).filter(Boolean)})};
 const refreshButton=$('refresh');
 let checking=false, lastCheck=0, navigating=false;
 async function checkPage(manual=false){
  if(sheets.busy){if(manual)message('Wait for feedback to finish saving.');return}
  if(navigating||refreshButton?.getAttribute('aria-busy')==='true'||(!manual&&(checking||document.hidden||Date.now()-lastCheck<1500)))return;
- if($('notes').value.trim()){if(manual)message('Save or clear your workout notes first.');return}
+ if(hasDraft()){if(manual)message('Save or clear your entries first.');return}
  if(manual){refreshButton?.setAttribute('aria-busy','true');message('Refreshing page…')}
  checking=true;lastCheck=Date.now();
  try{
@@ -319,7 +353,7 @@ async function checkPage(manual=false){
   const [x,html]=await Promise.all([getEdition(),fetch(target,{cache:'no-store',signal:AbortSignal.timeout(9000)}).then(r=>{if(!r.ok)throw Error();return r.text()})]);
   const version=html.match(/id="daily-loader" data-version="([^"]+)"/)?.[1];
   if(!version||x.date<data.date)throw Error();
-  if(sheets.busy||$('notes').value.trim()||navigating)return;
+  if(sheets.busy||hasDraft()||navigating)return;
   if(manual||offline||day!==today()||version!==$('daily-loader')?.dataset.version||JSON.stringify(x)!==JSON.stringify(data)){
    navigating=true;try{localStorage.setItem(cache,JSON.stringify(x))}catch{}
    location.replace(target);
