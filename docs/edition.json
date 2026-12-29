@@ -13,7 +13,7 @@
   "read": "On attention and the world we see",
   "creative": "Write four lines about a sound you heard today.",
   "mind": "Notice three sounds in the room.",
-  "joy": "Choose a favorite recording for the evening.",
+  "joy": "This Is Spinal Tap (1984)",
   "reflection": "What surprised you today?",
   "conditioning": "Cardio: 15 min · Level walk • Start: 3 min slow • Main: 9 min at a conversational pace with an even stride • Finish: 3 min slow. Stop if uncomfortable.",
   "lifting": "Strength & Core: 34 min · Upper body • 4 min: Easy walk and 5 wall press-ups • 12 min: Alternate push-ups × 6–12 on handles and strict pull-ups × 1–5 (no jumping, or standing row × 10 with a band). Start one set every 2 min and rest between sets • 10 min: Dumbbell chest press, 3 × 8–12 with 10 or 20 lb each. Rest 90 sec. Keep 2 reps in reserve throughout • 6 min: Front plank for 15–30 sec each minute, resting for the remainder • 2 min: Easy walk. Stop if uncomfortable.",
@@ -33,5 +33,21 @@
     "Belly breathing": "https://my.clevelandclinic.org/health/treatments/9445-diaphragmatic-breathing"
   },
   "readBy": "Tiff Frye · Revision",
-  "readUrl": "https://revisioning.substack.com/p/on-attention-and-the-world-we-see"
+  "readUrl": "https://revisioning.substack.com/p/on-attention-and-the-world-we-see",
+  "movies": [
+    {
+      "title": "This Is Spinal Tap (1984)",
+      "runtime": "1h 23m",
+      "service": "Criterion Channel",
+      "access": "Subscription",
+      "url": "https://www.criterionchannel.com/films/BJJeYOqi/this-is-spinal-tap"
+    },
+    {
+      "title": "The Adventures of Buckaroo Banzai Across the 8th Dimension (1984)",
+      "runtime": "1h 43m",
+      "service": "Tubi",
+      "access": "Free with ads",
+      "url": "https://tubitv.com/movies/305792/the-adventures-of-buckaroo-banzai-across-the-8th-dimension"
+    }
+  ]
 }
