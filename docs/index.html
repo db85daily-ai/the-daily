@@ -1,2 +1,114 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#18493d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Daily"><title>The Daily</title><link rel="manifest" href="./manifest.webmanifest?v=3"><link rel="icon" href="./swift-original-180.png" type="image/png"><link rel="apple-touch-icon" href="./swift-original-180.png"><style>html{background:#f7f4ed}#loading{max-width:680px;margin:24px auto;padding:24px;color:#18493d;font:17px/1.5 system-ui}#loading h1{font:44px Georgia}#setup input{display:block;width:100%;box-sizing:border-box;padding:12px;font:16px system-ui;margin:8px 0;word-break:break-all}#setup button{background:#18493d;color:white;border:0;border-radius:24px;padding:12px 18px;font:16px system-ui}</style></head><body><main id="loading"><h1>The Daily</h1><p id="status" role="status">Loading…</p><form id="setup" hidden><label for="backend">Your existing Daily link</label><input id="backend" type="url" autocomplete="off" required placeholder="https://script.google.com/macros/s/…/exec"><button>Connect</button></form></main><script src="./connect.js?v=6" defer></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#18493d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Daily"><title>The Daily</title><link rel="manifest" href="./manifest.webmanifest?v=3"><link rel="icon" href="./swift-original-180.png" type="image/png"><link rel="apple-touch-icon" href="./swift-original-180.png"><style>
+  *{box-sizing:border-box}body{background:#f7f4ed;color:#223c34;font:17px/1.5 system-ui;margin:auto;max-width:720px;padding:18px 16px 120px}
+  header{background:#18493d;color:white;border-radius:20px;padding:24px}h1{font:44px Georgia;margin:0 0 8px}
+  h2{font:700 13px system-ui;letter-spacing:1.5px;color:#86502a;margin:28px 0 10px}
+  .task{background:white;display:flex;align-items:center;gap:12px;margin:6px 0;padding:13px;border-radius:12px}
+  input{width:24px;height:24px;flex:none;accent-color:#205744}input:checked~span{opacity:.6;text-decoration:line-through}
+  a{color:#186451}img{border-radius:8px}footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:#f7f4ed}
+  footer a{display:inline-block;padding:10px 20px;border-radius:24px;background:#18493d;color:white;text-decoration:none}
+  form{padding:15px;background:#e6eee9;border-radius:14px;margin:10px 0}label{font-weight:600}
+  textarea{display:block;width:100%;font:16px/1.4 system-ui;margin:8px 0 12px;padding:10px;border:1px solid #82998e;border-radius:8px;resize:vertical}
+  button{font:600 16px system-ui;color:white;background:#18493d;border:0;border-radius:24px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.6}form span{font-size:14px}
+  .lifeLabel{display:block;color:#376b59;font:700 11px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+  .task>span{flex:1;min-width:0;overflow-wrap:anywhere}.swap{margin-left:auto;background:#e6eee9;color:#18493d;font:25px/1 system-ui;flex:0 0 44px;height:44px;padding:0}.swap:active{background:#ddac66}input:checked~.swap{opacity:.4}
+  @media(max-width:500px){.task{gap:8px;padding:11px}.task img{width:46px;height:46px}}
+  @media print{.swap,form,footer{display:none}}
+  .mast,.towns{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mast h1{font-size:clamp(30px,9vw,44px)}
+  #locate{padding:0;display:grid;place-items:center;width:46px;height:46px;flex:none;color:#ffda91;border:1px solid #ffffff42;background:#ffffff14}
+  #locate[aria-expanded="true"]{background:#ffda91;color:#18493d}
+  #places{margin-top:15px;padding-top:8px;border-top:1px solid #ffffff40}
+  #places button,#town{border:none;border-radius:12px;padding:10px 8px;min-height:44px;margin:5px 0;background:#f7f4ed;color:#18493d;width:100%;font-size:16px}
+  #places .towns button{flex:1;font-size:15px}
+  #places #here{background:#ffda91}
+  #places #resetTown{background:transparent;color:white;text-decoration:underline}
+  #town{flex:3;min-width:0}
+  #places small,#placeStatus{display:block;color:#f6e6c8;font-size:14px}
+  #placeStatus:not(:empty){margin-top:8px}
+  header{padding:20px 20px 0;overflow:hidden;background:linear-gradient(118deg,#194e40,#123d36)}
+  .mast h1{margin:0}#edition{font-size:15px;color:#d6e8df;margin:3px 0 14px}
+  header a{color:#ffda91;text-underline-offset:3px}
+  .conditions{border-top:1px solid #ffffff32;padding:12px 0 4px;display:flex;align-items:center;gap:12px;font:500 16px/1.45 system-ui}
+  #symbol{width:clamp(52px,16vw,82px);flex:none}
+  .hills{width:100%;display:block;height:54px;margin:0}
+  .sky{margin:0 -20px}.conditions{margin:0 20px}
+  .astro{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;background:#123e34;padding:0 0 16px;font:600 11px/1.35 system-ui;color:#c5ded1;text-transform:uppercase;letter-spacing:1px}
+  .astro svg{display:block;width:34px;height:29px;margin:-21px auto 5px;position:relative}
+  .astro b{display:block;font:500 clamp(13px,3.7vw,17px)/1.25 system-ui;color:#fff5dd;letter-spacing:0;text-transform:none;margin-top:4px}
+  #solarText:not(:empty),#localWeather{padding:5px 0 12px;font-size:13px}
+  @media(max-width:420px){.conditions{font-size:15px;gap:8px}#edition{font-size:14px}.astro b{padding:0 3px}}
+  @media print{header,.astro{background:white;color:black}header a,.astro b,#edition{color:black}.hills,#symbol,.astro svg{display:none}}
+  @media print{#places,#locate,#placeStatus{display:none}}
+  .exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .task.exercise{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:2px 10px;padding:9px 14px 15px;border-left:4px solid #d7a052;margin:9px 0}
+  .exercise strong{font:700 clamp(16px,4.7vw,19px)/1.2 system-ui;color:#18493d}
+  .exercise .sessionMeta{display:block;font-weight:600;color:#86502a;font-size:14px;margin:3px 0 5px}
+  .exercise .moveStep{display:block;border-top:1px solid #e5ebe7;padding:7px 0 4px}
+  .exercise .moveStep b{color:#18493d;margin-right:5px}
+  .exercise .swap{grid-column:3;grid-row:1}
+  .exercise>span{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.5}
+  .exercise:has(input:checked){background:#edf4ed;border-left-color:#28745b}
+  .exercise input:checked~span{text-decoration:none;opacity:.75}
+  @media(max-width:375px){.exerciseHead{letter-spacing:.6px;font-size:12px}}
+  
+  .briefing-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 14px;margin:26px 0 0;align-items:stretch}
+  .briefing-grid h2{margin:0;align-self:center;text-transform:uppercase}
+  .briefing-grid h2+ h2{text-align:center}
+  .briefing-copy,.task.album-feature{min-width:0;background:white;border-radius:12px;margin:0}
+  .briefing-copy{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:18px}
+  .briefing-copy p{margin:0;overflow-wrap:anywhere;line-height:1.45}
+  .briefing-copy .daily-quote{font:italic clamp(18px,3vw,24px)/1.35 Georgia,serif;color:#18493d}
+  .daily-quote a{color:inherit;text-decoration:none}
+  .daily-quote cite{display:block;margin-top:8px;font:600 13px/1.4 system-ui}
+  .briefing-copy p+p{border-top:1px solid #dce5dd;padding-top:12px;font-size:14px}
+  .task.album-feature{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(100px,1fr) auto 44px;gap:6px 0;padding:10px 10px 2px;align-items:center;justify-items:center}
+  .album-feature .album-cover{grid-column:1/-1;grid-row:1;position:relative;align-self:stretch;width:100%;display:grid;place-items:center;text-align:center;overflow:hidden;border-radius:8px}
+  .task.album-feature .album-cover img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:0}
+  .album-feature .art-fallback{font:12px/1.35 system-ui}
+  .album-feature>span{grid-column:1/-1;grid-row:2;font:12px/1.35 system-ui;overflow-wrap:anywhere;text-align:center}
+  .album-feature input{grid-column:1;grid-row:3;margin:0}
+  .album-feature .swap{grid-column:2;grid-row:3;width:44px;margin:0}
+  .album-feature:has(input:checked) .album-cover{opacity:.65}
+  @media(max-width:540px){.briefing-grid{column-gap:8px}.briefing-grid h2{font-size:11px;letter-spacing:.55px}.briefing-copy{padding:12px;gap:12px}.task.album-feature{padding:6px 4px 1px;grid-template-rows:minmax(80px,1fr) auto 44px}.album-feature>span{font-size:11px}.briefing-copy p+p{font-size:13px}}
+  
+body{padding-bottom:50px}header:has(#edition:empty){display:none}#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:20px;background:#18493d;color:white;padding:9px 16px;z-index:4;font-size:14px}#msg:empty{display:none}details{margin-top:14px;font-size:14px}summary{cursor:pointer;padding:10px 0;font-weight:600}#history{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#reply small{display:block;margin:6px 0}#reply button{margin:4px 0}#warning{color:#86502a}.task.album-feature .album-cover{min-height:105px}.task.album-feature .album-cover img{max-width:100%}
+@media(max-width:365px){.task.album-feature .swap{width:36px;min-width:0}}
+</style></head><body><header><div class="mast"><h1>The Daily</h1><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
+  <div id="edition"></div>
+  <div id="places" hidden>
+    <button id="here">Use current location</button>
+
+    <div class="towns"><input type="search" id="town" placeholder="City or ZIP" aria-label="City or ZIP" maxlength="70"><button id="findTown">Find</button></div>
+    <div id="matches"></div>
+    <small>Weather on this device only. Open-Meteo receives your approximate area or search.</small>
+    <button id="resetTown">Use daily default</button>
+  </div>
+  <div id="placeStatus" role="status"></div>
+  <div class="sky">
+    <div class="conditions">
+      <svg id="symbol" viewBox="0 0 80 76" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3">
+        <g id="shine" stroke="#ffd38b"><circle cx="38" cy="32" r="14" fill="#ffd38b"/><path d="M38 6v5m0 42v5M12 32h5m42 0h5M20 14l4 4m28 28 4 4M20 50l4-4m28-28 4-4"/></g>
+        <path id="cloud" fill="#e4f2ea" d="M21 51a12 12 0 1 1 2-24 19 19 0 0 1 36 5 10 10 0 1 1 1 19Z"/>
+        <path id="rain" stroke="#94d8e1" d="M25 57l-4 8m18-8-6 13m20-13-4 8"/>
+        <path id="bolt" fill="#ffd38b" d="M39 41h10l-8 12h7L30 73l6-15h-7Z"/>
+        <path id="fog" stroke="#bbd7ce" d="M12 58h43m-28 8h40"/>
+        <g id="snow" fill="white"><circle cx="22" cy="60" r="2.6"/><circle cx="37" cy="67" r="2.6"/><circle cx="51" cy="60" r="2.6"/></g>
+      </svg>
+      <div id="forecastText"></div>
+    </div>
+    <svg class="hills" viewBox="0 0 340 54" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 27Q33 10 78 32T162 33Q215 11 244 28T340 13V54H0Z" fill="#34735e"/>
+      <path d="M0 34Q36 29 78 42T153 41Q222 25 279 38T340 31V54H0Z" fill="#215744"/>
+      <path d="M0 45Q49 34 119 47T255 44L340 33V54H0Z" fill="#123e34"/>
+      <path d="M55 48Q116 -34 177 48" fill="none" stroke="#ffd999" stroke-dasharray="3 3" stroke-width="1.3"/>
+      <path d="M245 16h8m-4-4v8m60 5h5m-2-3v6" stroke="#ffffdc"/>
+    </svg>
+    <div class="astro">
+      <div><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20h28M7 17a9 9 0 0 1 18 0" stroke="#ffcf83" stroke-width="2" fill="#ffcf83"/><path d="M16 12V2m-4 4 4-4 4 4" fill="none" stroke="#fff3ca" stroke-width="2"/></svg>Sunrise<b id="rise">—</b></div>
+      <div><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20h28M7 17a9 9 0 0 1 18 0" stroke="#ffa775" stroke-width="2" fill="#ffa775"/><path d="M16 1v10m-4-4 4 4 4-4" fill="none" stroke="#fff3ca" stroke-width="2"/></svg>Sunset<b id="set">—</b></div>
+      <div><svg viewBox="-15 -15 30 30" aria-hidden="true"><circle r="13" fill="#14322f" stroke="#d3e2d7"/><path id="lit" fill="#ffedc7"/></svg>Moon<b id="phase">—</b></div>
+    </div>
+  </div>
+  <div id="solarText"></div>
+  <div id="localWeather" hidden aria-live="polite"><span id="wxDay"></span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div></header><div id="warning" role="status"></div><main id="app">Loading The Daily…</main><div id="msg" role="status"></div><script src="./standalone.js?v=7"></script></body></html>
