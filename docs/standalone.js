@@ -259,6 +259,172 @@ const trailAreas=[
  ['Worthington Ford Trail','1.6 mi','https://www.nps.gov/mono/planyourvisit/ford-loop-trail.htm'],
  ['Brooks Hill Trail','1.9 mi','https://www.nps.gov/mono/planyourvisit/brooks-hill-loop-trail.htm']]}
 ];
+const extraRoutes=[
+ [
+  "Reservoir loop",
+  "1.8 mi",
+  "https://www.traillink.com/trail/newark-reservoir-trail/",
+  "Newark Reservoir",
+  "250 Old Paper Mill Rd, Newark, DE",
+  6
+ ],
+ [
+  "Blue Trail",
+  "3.8 mi",
+  "https://dnr.maryland.gov/publiclands/Documents/FH-NRMA-Map-Brochure.pdf#page=2",
+  "Fair Hill · North Appleton, MD",
+  "Fair Hill NRMA Parking Lot 3, Elkton, MD",
+  15,
+  "ChIJAxyWg22tx4kRHhoU85b6T7E"
+ ],
+ [
+  "Birding Trail",
+  "20 min out & back",
+  "https://www.newcastlede.gov/DocumentCenter/View/19165",
+  "Middle Run Valley",
+  "170 Possum Hollow Rd, Newark, DE",
+  12
+ ],
+ [
+  "Edwin Leid Trail",
+  "1.95 mi",
+  "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/white-clay-creek-preserve/maps",
+  "White Clay Creek Preserve · Lot 1, PA",
+  "White Clay Creek Preserve Lot 1, Landenberg, PA",
+  15,
+  "ChIJtfhqg9lUxokRK_aaQoH1uY0"
+ ],
+ [
+  "Historic mine sites",
+  "30 min out & back",
+  "https://www.newcastlede.gov/DocumentCenter/View/19164",
+  "Iron Hill Park",
+  "1337 S Old Baltimore Pike, Newark, DE",
+  12
+ ],
+ [
+  "Floodplain Trail",
+  "0.75 mi",
+  "https://delawarenaturesociety.org/wp-content/uploads/2024/05/ASHLAND-MAP-K.FISHER-2023-Updates-5.24.pdf#page=2",
+  "Ashland Nature Center",
+  "3511 Barley Mill Rd, Hockessin, DE",
+  25
+ ],
+ [
+  "James F. Hall Trail",
+  "1.8 mi one way",
+  "https://www.traillink.com/trail/james-f-hall-trail/",
+  "Phillips Park",
+  "101 B St, Newark, DE",
+  6
+ ],
+ [
+  "Swamp Forest Trail",
+  "6.4 mi",
+  "https://www.traillink.com/trail/swamp-forest-trail/",
+  "Lums Pond State Park",
+  "Lums Pond State Park Nature Center, Bear, DE",
+  22
+ ],
+ [
+  "Promenade",
+  "30 min out & back",
+  "https://www.newcastlede.gov/DocumentCenter/View/19163",
+  "Glasgow Park",
+  "2275 Pulaski Hwy, Newark, DE",
+  16
+ ],
+ [
+  "Walking trail",
+  "1.8 mi",
+  "https://www.traillink.com/trail/delcastle-recreational-park-walking-trail/",
+  "Delcastle Recreation Area",
+  "2920 Duncan Rd, Wilmington, DE",
+  23
+ ],
+ [
+  "Chestnut Hill Trail",
+  "~2.5 mi",
+  "https://www.hikingproject.com/trail/7030481/chestnut-hill-trail",
+  "White Clay Creek · Judge Morris",
+  "76 Polly Drummond Hill Rd, Newark, DE",
+  12
+ ],
+ [
+  "Robin Hood’s Trail",
+  "25 min out & back",
+  "https://www.newcastlede.gov/DocumentCenter/View/19168",
+  "Carousel Park",
+  "3700 Limestone Rd, Wilmington, DE",
+  18
+ ],
+ [
+  "Pomeroy Rail Trail",
+  "30 min via Hall Trail",
+  "https://www.traillink.com/trail/pomeroy-and-newark-rail-trail/",
+  "Kells Park",
+  "201 Kells Ave, Newark, DE",
+  6
+ ],
+ [
+  "PennDel Trail",
+  "3.2 mi in PA",
+  "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/white-clay-creek-preserve/maps",
+  "White Clay Creek Preserve · Lot 1, PA",
+  "White Clay Creek Preserve Lot 1, Landenberg, PA",
+  15,
+  "ChIJtfhqg9lUxokRK_aaQoH1uY0"
+ ],
+ [
+  "Bryan’s Field Trail",
+  "2 mi",
+  "https://www.hikingproject.com/trail/7023497/bryans-field",
+  "White Clay Creek · Possum Hill",
+  "195 Smiths Mill Rd, Newark, DE",
+  13
+ ],
+ [
+  "Castle Canal Trail",
+  "30 min out & back",
+  "https://www.traillink.com/trail/michael-n-castle-cd-canal-trail/",
+  "C&D Canal · South Lums",
+  "South Lums Trailhead, Old Summit Rd, Bear, DE",
+  26
+ ],
+ [
+  "Succession Trail",
+  "1.25 mi",
+  "https://delawarenaturesociety.org/wp-content/uploads/2024/05/ASHLAND-MAP-K.FISHER-2023-Updates-5.24.pdf#page=2",
+  "Ashland Nature Center",
+  "3511 Barley Mill Rd, Hockessin, DE",
+  25
+ ],
+ [
+  "Mill Creek Greenway",
+  "3.1 mi",
+  "https://www.traillink.com/trail/mill-creek-greenway-%28de%29/",
+  "Delcastle Recreation Area",
+  "2920 Duncan Rd, Wilmington, DE",
+  23
+ ],
+ [
+  "Jack A. Markell Trail",
+  "30 min out & back",
+  "https://www.traillink.com/trail/jack-a-markell-trail/",
+  "Russell Peterson Wildlife Refuge",
+  "1400 Delmarva Ln, Wilmington, DE",
+  26
+ ],
+ [
+  "James F. Hall west",
+  "20 min out & back",
+  "https://www.traillink.com/trail/james-f-hall-trail/",
+  "Lewis Park",
+  "727 Academy St, Newark, DE",
+  6
+ ]
+];
+trailAreas[0].routes.splice(1,0,...extraRoutes);
 let area;
 function chooseTrails(place){
  area=!place?trailAreas[0]:trailAreas.find(a=>Math.hypot((place[1]-a.center[0])*69,(place[2]-a.center[1])*53)<6);
@@ -272,11 +438,12 @@ function chooseTrails(place){
 function trailCard(){
  const item=state.nature;
  const label='<small class="lifeLabel">Nature · Local hike</small>';
- if(!area)return '<div class="task" id="task-nature"><span>'+label+'No hike verified within 25 minutes for this area.</span></div>';
- const [title,distance,map]=area.routes.find(r=>r[0]===item.value);
- const params=new URLSearchParams({api:'1',destination:area.destination,travelmode:'driving'});
- if(area.placeId)params.set('destination_place_id',area.placeId);
- return '<div id="task-nature" data-key="nature" class="task"><input type="checkbox" aria-label="'+esc(title)+'" '+(item.checked?'checked':'')+'><span>'+label+'<b>'+esc(title)+'</b> · '+distance+'<br>'+esc(area.lot)+'<br><small>~'+area.minutes+' min drive from central '+area.town+'</small><span style="display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:6px;font-weight:600">'+link(map,'Trail map')+link('https://www.google.com/maps/dir/?'+params,'Google Maps directions')+'</span></span><button class="swap" aria-label="Swap Nature">↻</button></div>'
+ if(!area)return '<div class="task" id="task-nature"><span>'+label+'No hike verified within 30 minutes for this area.</span></div>';
+ const [title,distance,map,lot=area.lot,destination=area.destination,minutes=area.minutes,placeId=area.placeId]=area.routes.find(r=>r[0]===item.value);
+ const params=new URLSearchParams({api:'1',destination,travelmode:'driving'});
+ if(placeId)params.set('destination_place_id',placeId);
+ const picker='<select id="pickTrail" aria-label="Choose another local hike" style="display:block;max-width:100%;width:100%;margin-top:10px;padding:7px;border-radius:7px;border:1px solid #c6d6ce;color:#18493d;background:white;font:16px system-ui"><option disabled selected value="">Browse '+area.routes.length+' hikes · within ~30 min</option>'+area.routes.map((r,i)=>({r,i})).sort((a,b)=>(a.r[5]??area.minutes)-(b.r[5]??area.minutes)).map(({r,i})=>'<option value="'+i+'">'+esc((r[5]??area.minutes)+' min · '+(r[3]||area.lot)+' · '+r[0]+' ('+r[1]+')')+'</option>').join('')+'</select>';
+ return '<div id="task-nature" data-key="nature" class="task"><input type="checkbox" aria-label="'+esc(title)+'" '+(item.checked?'checked':'')+'><span>'+label+'<b>'+esc(title)+'</b> · '+distance+'<br>'+esc(lot)+'<br><small>~'+minutes+' min drive from central '+area.town+'</small><span style="display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:6px;font-weight:600">'+link(map,'Trail map')+link('https://www.google.com/maps/dir/?'+params,'Google Maps directions')+'</span>'+picker+'</span><button class="swap" aria-label="Swap Nature">↻</button></div>'
 }
 chooseTrails(read('daily.weather.v1',null));
 const movies=(Array.isArray(data.movies)?data.movies:[]).filter(m=>m&&typeof m.title==='string'&&m.title&&m.service);
@@ -299,16 +466,22 @@ const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
 const value=!exercises.includes(k)&&swap&&(k!=="joy"||options.joy.includes(swap.value))&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
-app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+
+app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+todoForm+
  part('MORNING',workout('conditioning')+workout('calisthenics'))+
- part('AFTERNOON',todoForm+card('nature')+card('read')+canto_(n,done)+workout('lifting'))+
+ part('AFTERNOON',card('nature')+card('read')+canto_(n,done)+workout('lifting'))+
  part('EVENING',workout('flexibility')+card('joy'))+
  '<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><div id="sheetFields" hidden><label for="sheetUrl">Tracker link for this device</label><input id="sheetUrl" style="width:100%;box-sizing:border-box;padding:8px;font-size:16px" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><button id="saveFeedback" type="submit">Save feedback</button><div role="status" hidden id="sheetStatus"></div></form>'+foodForm;
 setupForms();
 decorateAlbum($('task-album'));
 function record(k,action,value){return save({key:k,action,value,original:data[k],text:k==='album'?value.title:value})}
 app.onchange=e=>{
- const c=e.target;if(c.type!=='checkbox')return;
+ const c=e.target;
+ if(c.id==='pickTrail'){
+  const value=area.routes[Number(c.value)]?.[0];
+  if(value&&value!==state.nature.value&&record('nature','Swapped',value))state.nature={value,checked:false};
+  $('task-nature').outerHTML=card('nature');return
+ }
+ if(c.type!=='checkbox')return;
  if(c.dataset.canto){if(save({action:c.checked?'Read':'Unread',text:'Dante · '+n},{canto:n,finished:c.checked?day:''}))$('reading').textContent=readingHint_(n,c.checked);else c.checked=!c.checked;return}
  const k=c.closest('.task').dataset.key;if(record(k,c.checked?'Checked':'Unchecked',state[k].value))state[k].checked=c.checked;else c.checked=!c.checked;
 };
