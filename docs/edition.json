@@ -1,42 +1,38 @@
 {
-  "date": "2026-12-28",
-  "quote": "When in doubt, tell the truth.",
-  "author": "Mark Twain",
-  "source": "https://www.gutenberg.org/files/61338/61338-h/61338-h.htm",
-  "days": "National Card Playing Day and National Chocolate Candy Day",
+  "date": "2026-12-29",
+  "quote": "I went to the woods because I wished to live deliberately",
+  "author": "Henry David Thoreau",
+  "source": "https://www.gutenberg.org/files/205/205-h/205-h.htm",
+  "days": "Tick Tock Day · National Pepper Pot Day",
   "daysLink": "https://nationaldaycalendar.com/december/days",
   "album": {
-    "title": "Kind of Blue — Miles Davis (1959)",
-    "id": "1weenld61qoidwYuZ1GESA"
+    "title": "Remain in Light — Talking Heads (1980)",
+    "id": "1H3dnse2kuAe8LUWGRNy3z",
+    "cover": "https://www.rhino.com/sites/g/files/g2000012691/files/styles/square/public/aod/075992609524_0.jpg?itok=5Up3SYL-"
   },
-  "nature": "Watch the movement of clouds for five minutes.",
-  "read": "On attention and the world we see",
-  "creative": "Write four lines about a sound you heard today.",
-  "mind": "Notice three sounds in the room.",
+  "nature": "Local hike",
+  "read": "Seeing Like a Picture",
+  "creative": "",
+  "mind": "",
   "joy": "This Is Spinal Tap (1984)",
-  "reflection": "What surprised you today?",
-  "conditioning": "Cardio: 15 min · Level walk • Start: 3 min slow • Main: 9 min at a conversational pace with an even stride • Finish: 3 min slow. Stop if uncomfortable.",
-  "lifting": "Strength & Core: 30 min · Back & biceps · Keep 2–3 reps in reserve • 4 min: Easy walk • 9 min: Standing row with a light band · 3 × 8–12. Rest 90 sec between sets • 8 min: Dumbbell curls (elbow flexion) · 3 × 8–10 per arm at 10 lb or lighter. Rest 90 sec • 6 min: Band external rotation · 2 × 8–10 per side, elbow tucked. Rest 60 sec • 3 min: Easy walk. Use spare time for setup and recovery. Stop if symptoms increase.",
-  "flexibility": "Stretching & Mobility: 20 min · Hips and ankles • 5 min: Easy walk • 4 min: Seated ankle stretch × 5 and hip marching × 5 per side. Two rounds with rests • 4 min: Standing calf stretch, 20 sec per side, then 20 sec rest × 4 • 4 min: Cross-legged sit on a cushion, 30 sec on and 30 sec off × 4. Alternate shins and sit tall without forcing a lean • 3 min: Belly breathing. Stop if uncomfortable.",
+  "reflection": "",
+  "conditioning": "Cardio: 15 min · Flat ground • 3 min slow walk • 9 min easy walk at conversation pace • 3 min slow walk. Skip if uncomfortable.",
+  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 8 per side, rest 90 sec • 7 min External rotation with a light band, elbow tucked, 2 × 6 per side, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle contractions, rest 60 sec • 5 min slow walk. Times include setup and recovery. Keep 3 reps in reserve. Skip any uncomfortable move.",
+  "flexibility": "Stretching & Mobility: 20 min • 8 min easy walk • 4 min seated Neck rotation, 5 per side, hold 5 sec • 4 min seated Chest stretch, 5 × 10 sec • 4 min Crossover arm stretch, 2 × 20 sec per side. Rest between holds for the remaining time. Stay comfortable.",
   "guides": {
     "walk": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
-    "wall press-up": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
-    "push-ups": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
-    "pull-ups": "https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/",
-    "standing row": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
-    "Dumbbell chest press": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/chest-press/vid-20084677",
-    "Front plank": "https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/",
-    "ankle stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
-    "hip marching": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
-    "standing calf stretch": "https://www.dynamichealth.nhs.uk/help-and-advice/foot-or-ankle-pain/",
-    "Cross-legged sit": "https://www.yogajournal.com/poses/easy-pose-3?scope=anon",
-    "Belly breathing": "https://my.clevelandclinic.org/health/treatments/9445-diaphragmatic-breathing",
+    "Wall press-up": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+    "Hip marching": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
     "Sit-to-stand": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
-    "external rotation": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
-    "elbow flexion": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
+    "Standing row": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "External rotation": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "Abdominal bracing": "https://patientinfolibrary.royalmarsden.nhs.uk/sites/default/files/documents/RS-0339-07.pdf#page=1",
+    "Neck rotation": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+    "Chest stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+    "Crossover arm stretch": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
   },
-  "readBy": "Tiff Frye · Revision",
-  "readUrl": "https://revisioning.substack.com/p/on-attention-and-the-world-we-see",
+  "readBy": "Sam Benvie · Substack",
+  "readUrl": "https://layeredground.substack.com/p/seeing-like-a-picture",
   "movies": [
     {
       "title": "This Is Spinal Tap (1984)",
@@ -53,5 +49,11 @@
       "url": "https://tubitv.com/movies/305792/the-adventures-of-buckaroo-banzai-across-the-8th-dimension"
     }
   ],
-  "calisthenics": "Calisthenics: Day 1 · Push, legs & core · Rest 60–90 sec between sets • 1. Push-ups · 3 × 5–8, stop 2 reps early • 2. Sit-to-stand · 3 × 6–10 from a stable chair • 3. Front plank · 3 × 15–25 sec. End any set if form slips or symptoms increase."
+  "calisthenics": "Calisthenics: Day 1 · Easy push & leg control · Rest 60–90 sec between sets • 1. Wall press-up · 3 × 4–6 • 2. Hip marching · seated, 3 × 3–5 per side • 3. Sit-to-stand · 3 × 3–5 from a firm chair. Keep 3 reps in reserve. Stop early if needed.",
+  "albumArchive": [
+    {
+      "title": "Kind of Blue — Miles Davis (1959)",
+      "id": "1weenld61qoidwYuZ1GESA"
+    }
+  ]
 }
