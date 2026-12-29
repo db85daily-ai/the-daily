@@ -253,8 +253,27 @@ function offerTasks(){
  $('todos').append(panel);
  $('todos').scrollIntoView({block:'nearest'})
 }
+function loadEditionTasks(){
+ const batch=data.todos;
+ if(!batch||batch.date!==data.date||!Array.isArray(batch.items))return;
+ const marker='daily.tasksLoaded.v1';
+ const last=read(marker,{});
+ const key=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+ const seen=new Set(last.date===batch.date&&Array.isArray(last.seen)?last.seen:[]);
+ const current=new Set(tasks.map(t=>key(t.title)));
+ const next=tasks.slice();
+ for(const title of batch.items){
+  if(typeof title!=='string'||!title.trim()||title.length>240)continue;
+  const k=key(title);
+  if(!seen.has(k)&&!current.has(k))next.push({title:title.trim(),done:''});
+  seen.add(k)
+ }
+ if(next.length!==tasks.length&&!storeTasks(next)){tasks=next;drawTasks();return}
+ try{localStorage.setItem(marker,JSON.stringify({date:batch.date,seen:[...seen]}))}catch{}
+}
 function setupForms(){
  drawTasks();
+ loadEditionTasks();
  offerTasks();
  $('todos').onsubmit=e=>{e.preventDefault();const title=$('newTask').value.trim();if(title&&storeTasks([...tasks,{title,done:''}]))$('newTask').value=''};
  $('taskList').onchange=e=>{e.stopPropagation();const i=Number(e.target.dataset.todo);storeTasks(tasks.map((t,j)=>i===j?{...t,done:e.target.checked?day:''}:t))};
