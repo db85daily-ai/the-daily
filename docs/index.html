@@ -83,6 +83,20 @@ body{padding-bottom:50px}header:has(#edition:empty)>:not(.mast){display:none}#ms
 #nutrition summary{font-size:15px;color:#244f43;cursor:pointer}#nutrition details{margin-bottom:13px}.macros label{font-size:13px}.macros input{display:block;margin-top:3px}#foodStatus{margin:8px 0;font-size:14px}#nutrition,#reply{margin-top:16px}#reply{margin-top:26px}
 @media(min-width:640px){.macros{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{#nutrition,#reply,.addTask,.todoRow button{display:none}.dayPart>h2{margin:8px 0}}
+#todos{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 14px;padding:9px 13px;margin:12px 0 0;border:1px solid #dfe7e1;border-radius:12px}
+#todos>label{font:700 13px/1.2 system-ui;text-transform:uppercase;letter-spacing:1px}
+#todos .addTask{grid-column:2;grid-row:1;margin:0;gap:6px}
+#todos .addTask input{height:36px;border-color:#c7d5cd;padding:4px 10px}
+#todos .addTask button{font-size:14px;padding:6px 16px}
+#taskList{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));column-gap:18px}
+#taskList:not(:empty){margin-top:7px}
+#todos .todoRow{border:0;border-top:1px solid #e5ebe6;min-width:0;gap:3px;padding:2px 0}
+#todos .todoRow label{gap:7px;min-height:34px;cursor:pointer}
+#todos .todoRow label span{font:400 14px/1.3 system-ui}
+#todos .todoRow input{width:18px;height:18px;flex:none;margin:0}
+#todos .todoRow button{padding:3px;width:32px;height:32px;font-size:18px}
+#todos+.dayPart>h2{margin-top:18px}
+@media(max-width:490px){#todos{gap:0 9px;padding:8px 10px}#todos>label{letter-spacing:.5px;font-size:12px}#todos .addTask button{padding:6px 12px}}
 </style></head><body><header><div class="mast"><h1>The Daily</h1><button id="refresh" type="button" title="Refresh entire page" aria-label="Refresh entire page"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button><button id="locate" title="Update weather location" aria-label="Update weather location" aria-expanded="false" aria-controls="places"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 2.4 2.8 10.2q-1.6.7.1 1.3l7.5 2.1 2.1 7.5q.6 1.7 1.3.1Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg></button></div>
   <div id="edition"></div>
   <div id="places" hidden>
@@ -120,7 +134,7 @@ body{padding-bottom:50px}header:has(#edition:empty)>:not(.mast){display:none}#ms
     </div>
   </div>
   <div id="solarText"></div>
-</header><div id="warning" role="status"></div><main id="app">Loading The Daily…</main><div id="msg" role="status"></div><script id="daily-loader" data-version="14">
+</header><div id="warning" role="status"></div><main id="app">Loading The Daily…</main><div id="msg" role="status"></div><script id="daily-loader" data-version="15">
 const entry=document.createElement('script');
 entry.src='./standalone.js?v='+document.currentScript.dataset.version+'&load='+Date.now();
 entry.onerror=()=>{document.getElementById('app').textContent='Unable to load The Daily. Check your connection and tap refresh.'};
