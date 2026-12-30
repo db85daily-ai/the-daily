@@ -636,31 +636,71 @@ app.onchange=e=>{
  if(c.dataset.canto){if(save({action:c.checked?'Read':'Unread',text:'Dante · '+n},{canto:n,finished:c.checked?day:''}))$('reading').textContent=readingHint_(n,c.checked);else c.checked=!c.checked;return}
  const k=c.closest('.task').dataset.key;if(record(k,c.checked?'Checked':'Unchecked',state[k].value))state[k].checked=c.checked;else c.checked=!c.checked;
 };
-function nextAlbum(){
- const choices=[...options.album,...(Array.isArray(data.albumArchive)?data.albumArchive:[]),data.album];
- const key=a=>norm(a.title).replace(/[^a-z0-9]/g,'');
- const used=new Map(),seen=new Set(),ids=new Set();
- for(const e of db().events)if(e.key==='album'&&e.value?.title){
-  if(e.original?.title&&!used.has(key(e.original)))used.set(key(e.original),Date.parse(e.time)-1);
-  used.set(key(e.value),Date.parse(e.time));
- }
- const current=state.album.value;
- used.set(key(data.album),Math.max(used.get(key(data.album))||0,Date.parse(data.date+'T05:00:00Z')));
- const valid=choices.filter(a=>{
-   if(!a?.title||!/^\w{22}$/.test(a.id)||ids.has(a.id)||seen.has(key(a))||a.id===current.id||key(a)===key(current))return false;
-   ids.add(a.id);seen.add(key(a));return true;
- });
- const offset=Math.floor(Date.parse(data.date)/86400000)%valid.length;
- valid.push(...valid.splice(0,offset));
- valid.sort((a,b)=>(used.get(key(a))||0)-(used.get(key(b))||0));
- return valid[0];
+const albumPool=[],albumParts=new Set(),albumMemory='daily.albumIds.v1';
+let albumLoading=false;
+async function loadAlbums(){
+ if(albumLoading||albumParts.size===3)return;
+ albumLoading=true;
+ try{
+  await Promise.allSettled([0,1,2].filter(i=>!albumParts.has(i)).map(async i=>{
+   const {albums}=await jsonFetch('./music/records-1-'+i+'.json');
+   if(!Array.isArray(albums))return;
+   for(const [id,name,artist,year,genre,familiar] of albums){
+    if(/^[a-zA-Z0-9]{22}$/.test(id)&&name&&artist&&year)albumPool.push({id,title:name+' — '+artist+' ('+year+')',genre,familiar})
+   }
+   albumParts.add(i)
+  }))
+ }finally{albumLoading=false}
 }
+function albumInfo(a){
+ const title=a.title.replace(/\s*\(\d{4}\)$/,'');
+ const cut=title.lastIndexOf(' — ');
+ const clean=x=>x.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const artist=clean(cut<0?'':title.slice(cut+3));
+ const name=(cut<0?title:title.slice(0,cut)).replace(/\s*[(\[][^)\]]*(remaster|deluxe|edition|expanded|anniversary)[^)\]]*[)\]]/ig,'').replace(/ - .*?(remaster|deluxe|edition).*$/i,'');
+ return {key:artist+'|'+clean(name),artist,decade:a.title.match(/\((\d{3})\d\)$/)?.[1]}
+}
+function nextAlbum(){
+ const recent=[...(Array.isArray(data.albumArchive)?data.albumArchive:[]),data.album,...db().events.filter(e=>e.key==='album'&&e.value?.id).slice(-100).map(e=>e.value),state.album.value].filter(a=>a?.title);
+ const previous=recent.map(albumInfo),titles=new Set(previous.map(x=>x.key)),artists=new Set(previous.slice(-12).map(x=>x.artist));
+ const used=new Set([...read(albumMemory,[]),...recent.map(a=>a.id)]);
+ const last=previous.at(-1),current=state.album.value;
+ const choices=albumPool.length?albumPool:options.album;
+ const familiar=Math.random()<.46;
+ const start=Math.floor(Math.random()*choices.length);
+ let best=null,score=-Infinity;
+ for(let i=0;i<choices.length;i++){
+  const a=choices[(start+i)%choices.length];
+  if(!a||a.id===current.id||!/^[a-zA-Z0-9]{22}$/.test(a.id))continue;
+  const info=albumInfo(a);
+  if(info.key===last.key)continue;
+  const rank=(used.has(a.id)?0:32)+(titles.has(info.key)?0:16)+(artists.has(info.artist)?0:8)+(info.decade!==last.decade?4:0)+(a.genre&&a.genre!==current.genre?2:0)+(!!a.familiar===familiar?1:0);
+  if(rank>score){best=a;score=rank}
+  if(rank===63||i>=100&&score>=56)break
+ }
+ return best
+}
+function swapAlbum(b){
+ if(albumParts.size<3)loadAlbums();
+ const v=nextAlbum();
+ if(!v){message('No other album loaded yet. Try again.');return}
+ const prior=state.album.value;
+ if(!record('album','Swapped',v))return;
+ try{const ids=read(albumMemory,[]);localStorage.setItem(albumMemory,JSON.stringify([...new Set([...ids,prior.id,v.id])].slice(-18000)))}catch{}
+ state.album={value:v,checked:false};
+ b.closest('.task').outerHTML=card('album');
+ decorateAlbum($('task-album'))
+}
+loadAlbums();
+window.addEventListener('online',loadAlbums);
 app.onclick=e=>{
  const b=e.target.closest('.swap');if(!b)return;
- const row=b.closest('.task'),k=row.dataset.key,items=k==="nature"?area.routes.map(r=>r[0]):[data[k],...options[k]].filter((v,i,a)=>i===a.findIndex(x=>(x.id||x)===(v.id||v)));
- const index=items.findIndex(v=>(v.id||v)===(state[k].value.id||state[k].value)),v=k==="album"?nextAlbum():k==='joy'?([...items.slice(index+1),...items.slice(0,index)].find(t=>!watched.has(t))||items[(index+1)%items.length]):items[(index+1)%items.length];
+ const row=b.closest('.task'),k=row.dataset.key;
+ if(k==='album')return swapAlbum(b);
+ const items=k==="nature"?area.routes.map(r=>r[0]):[data[k],...options[k]].filter((v,i,a)=>i===a.findIndex(x=>(x.id||x)===(v.id||v)));
+ const index=items.findIndex(v=>(v.id||v)===(state[k].value.id||state[k].value)),v=k==='joy'?([...items.slice(index+1),...items.slice(0,index)].find(t=>!watched.has(t))||items[(index+1)%items.length]):items[(index+1)%items.length];
  if(!record(k,'Swapped',v))return;
- state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='joy')showFilms();if(k==='album')decorateAlbum($('task-album'));
+ state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='joy')showFilms();
 };
 const sheets=window.dailySheets();setupMovies();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sheets.connected&&!sheets.busy&&!hasDraft())sendTask('pull')});
