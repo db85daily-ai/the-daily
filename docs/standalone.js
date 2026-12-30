@@ -616,7 +616,13 @@ const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
 const value=!exercises.includes(k)&&swap&&(k!=="joy"||options.joy.includes(swap.value))&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
 let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
-app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+todoForm+
+function songCard(song){
+ if(!song || !song.title || !song.artist || !/^\d{4}$/.test(song.year) || !/^[A-Za-z0-9]{22}$/.test(song.id) || ![song.story,song.lyrics].every(u=>/^https:\/\/[^\s"]+$/.test(u)))return '';
+ return '<style>#dailySong{margin:12px 0 0;padding:13px 15px 2px;background:#e5eee8;border-radius:15px;color:#193f35;overflow-wrap:anywhere}#dailySong h2{margin:0 0 5px;font-size:11px}#dailySong strong{font:700 20px/1.2 Georgia,serif}#dailySong span{font-size:14px;display:inline-block}#dailySong p{font-size:14px;line-height:1.4;margin:5px 0 0}#dailySong div{display:flex;gap:0 20px;flex-wrap:wrap}#dailySong a{display:inline-flex;align-items:center;min-height:44px;font:650 14px system-ui;text-underline-offset:3px}</style>'+
+ '<section id="dailySong" aria-labelledby="dailySongLabel"><h2 id="dailySongLabel">SONG OF THE DAY</h2><strong>'+esc(song.title)+'</strong> <span> — '+esc(song.artist)+' · '+song.year+'</span>'+
+ (song.note?'<p>'+esc(song.note)+'</p>':'')+'<div>'+link('https://open.spotify.com/track/'+song.id,'▶ Spotify')+link(song.story,'Behind the song')+link(song.lyrics,'Lyrics')+'</div></section>'
+}
+app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+songCard(data.song)+todoForm+
  part('MORNING',workout('conditioning')+workout('calisthenics'))+
  part('AFTERNOON',card('nature')+card('read')+canto_(n,done)+workout('lifting'))+
  part('EVENING',workout('flexibility')+card('joy')+moviePanel)+
