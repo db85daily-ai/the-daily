@@ -10,6 +10,15 @@
     "id": "7JOdtLDLyXJIppDRB7kxr9",
     "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02b80ea8399313aeffb10b0acb"
   },
+  "song": {
+    "title": "Like a Rolling Stone",
+    "artist": "Bob Dylan",
+    "year": 1965,
+    "id": "4qUw7qa6Z1TU8CjnqFrTOW",
+    "note": "Listen for the organ answering Dylan’s voice. That’s guitarist Al Kooper improvising his way through the session.",
+    "story": "https://au.rollingstone.com/music/music-news/how-bob-dylan-made-rock-history-on-highway-61-revisited-1376",
+    "lyrics": "https://www.bobdylan.com/songs/rolling-stone/"
+  },
   "nature": "Local hike",
   "read": "Listening for the next sound...",
   "creative": "",
