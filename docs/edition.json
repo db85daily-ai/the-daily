@@ -1,70 +1,69 @@
 {
-  "date": "2026-12-29",
-  "quote": "I went to the woods because I wished to live deliberately",
-  "author": "Henry David Thoreau",
-  "source": "https://www.gutenberg.org/files/205/205-h/205-h.htm",
-  "days": "Tick Tock Day · National Pepper Pot Day",
-  "daysLink": "https://nationaldaycalendar.com/december/days",
+  "date": "2026-12-30",
+  "quote": "Nothing makes mind greater than the power to enquire into all things that present themselves in life",
+  "author": "Marcus Aurelius",
+  "source": "https://www.gutenberg.org/files/55317/55317-h/55317-h.htm",
+  "days": "Bacon Day · National Bicarbonate of Soda Day · Falling Needles Family Fest Day",
+  "daysLink": "https://nationaldaycalendar.com/december/30/",
   "album": {
-    "title": "Remain in Light — Talking Heads (1980)",
-    "id": "1H3dnse2kuAe8LUWGRNy3z",
-    "cover": "https://www.rhino.com/sites/g/files/g2000012691/files/styles/square/public/aod/075992609524_0.jpg?itok=5Up3SYL-"
+    "title": "Ladies of the Canyon — Joni Mitchell (1970)",
+    "id": "7JOdtLDLyXJIppDRB7kxr9",
+    "cover": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02b80ea8399313aeffb10b0acb"
   },
   "nature": "Local hike",
-  "read": "Seeing Like a Picture",
+  "read": "Listening for the next sound...",
   "creative": "",
   "mind": "",
-  "joy": "This Is Spinal Tap (1984)",
+  "joy": "2001: A Space Odyssey (1968)",
   "reflection": "",
-  "conditioning": "Cardio: 15 min · Easy run/walk on level ground • Warm up: 4 min brisk walk • 4 rounds: 1 min easy jog at conversation pace + 1 min walk • Cool down: 3 min easy walk. Stop if pain, tingling, weakness or a limp returns.",
-  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 8 per side, rest 90 sec • 7 min External rotation with a light band, elbow tucked, 2 × 6 per side, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle contractions, rest 60 sec • 5 min slow walk. Times include setup and recovery. Keep 3 reps in reserve. Skip any uncomfortable move.",
-  "flexibility": "Stretching & Mobility: 20 min • 8 min easy walk • 4 min seated Neck rotation, 5 per side, hold 5 sec • 4 min seated Chest stretch, 5 × 10 sec • 4 min Crossover arm stretch, 2 × 20 sec per side. Rest between holds for the remaining time. Stay comfortable.",
+  "conditioning": "Cardio: 15 min · Easy level walk • 3 min slow walk • 9 min comfortable conversational walk • 3 min slow walk. Stop if uncomfortable.",
+  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 6–8 per side, rest 90 sec • 7 min Biceps curls seated, light water bottles, 2 × 6–8, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle reps, rest 60 sec • 5 min slow walk. Times include rests and setup; keep 3 reps in reserve and stop early if needed.",
+  "flexibility": "Stretching & Mobility: 20 min • 5 min easy walk • 3 min Neck rotation, 3 × 5 sec per side • 3 min Chest stretch, 5 × 5–10 sec • 4 min Calf stretch, 2 × 15–20 sec per side, easy range • 5 min Gentle breathing seated. Rest between holds; never force a stretch.",
   "guides": {
     "walk": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
-    "Wall press-up": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
-    "Hip marching": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
-    "Sit-to-stand": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+    "Sideways walking": "https://www.nhs.uk/live-well/exercise/balance-exercises/",
+    "Mini-squats": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+    "One-leg stand": "https://www.nhs.uk/live-well/exercise/balance-exercises/",
     "Standing row": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
-    "External rotation": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
+    "Biceps curls": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
     "Abdominal bracing": "https://patientinfolibrary.royalmarsden.nhs.uk/sites/default/files/documents/RS-0339-07.pdf#page=1",
-    "Neck rotation": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+    "Neck rotation": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/",
     "Chest stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
-    "Crossover arm stretch": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
-    "easy jog": "https://www.berkshirehealthcare.nhs.uk/advice/return-to-running-programme"
+    "Calf stretch": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/",
+    "Gentle breathing": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/"
   },
-  "readBy": "Sam Benvie · Substack",
-  "readUrl": "https://layeredground.substack.com/p/seeing-like-a-picture",
+  "readBy": "Maura Bosch · Unexpected Harmony",
+  "readUrl": "https://maurabosch.substack.com/p/listening-for-the-next-sound",
   "movies": [
     {
-      "title": "This Is Spinal Tap (1984)",
-      "runtime": "1h 23m",
-      "service": "Criterion Channel",
-      "access": "Subscription",
-      "url": "https://www.criterionchannel.com/films/BJJeYOqi/this-is-spinal-tap"
+      "title": "2001: A Space Odyssey (1968)",
+      "runtime": "2h 29m",
+      "service": "HBO Max",
+      "access": "Included",
+      "url": "https://www.hbomax.com/movie/a0c647f6-2a32-4a5d-8659-d4db83a35e3b"
     },
     {
-      "title": "The Adventures of Buckaroo Banzai Across the 8th Dimension (1984)",
-      "runtime": "1h 43m",
-      "service": "Tubi",
-      "access": "Free with ads",
-      "url": "https://tubitv.com/movies/305792/the-adventures-of-buckaroo-banzai-across-the-8th-dimension"
+      "title": "Gremlins (1984)",
+      "runtime": "1h 47m",
+      "service": "HBO Max",
+      "access": "Included",
+      "url": "https://www.hbomax.com/movie/cecf016e-db71-42fc-95f8-409e4c8d152a"
     }
   ],
-  "calisthenics": "Calisthenics: Day 1 · Easy push & leg control · Rest 60–90 sec between sets • 1. Wall press-up · 3 × 4–6 • 2. Hip marching · seated, 3 × 3–5 per side • 3. Sit-to-stand · 3 × 3–5 from a firm chair. Keep 3 reps in reserve. Stop early if needed.",
+  "calisthenics": "Calisthenics: Day 2 · Gentle balance & control · Rest 60–90 sec • 1. Sideways walking · 3 × 4 steps each way, hands near support • 2. Mini-squats · 3 × 3–5, holding a chair • 3. One-leg stand · 3 × 5 sec per side, holding a stable support. Stay well within comfortable effort; skip if unsteady.",
   "albumArchive": [
+    {
+      "title": "Remain in Light — Talking Heads (1980)",
+      "id": "1H3dnse2kuAe8LUWGRNy3z",
+      "cover": "https://www.rhino.com/sites/g/files/g2000012691/files/styles/square/public/aod/075992609524_0.jpg?itok=5Up3SYL-"
+    },
     {
       "title": "Kind of Blue — Miles Davis (1959)",
       "id": "1weenld61qoidwYuZ1GESA"
     }
   ],
   "todos": {
-    "date": "2026-12-29",
-    "items": [
-      "Return shoes at UPS Store",
-      "Message Ron about truck help",
-      "Plane the wood pieces",
-      "Buy dog food",
-      "Work on The Daily"
-    ]
+    "date": "2026-12-30",
+    "items": []
   }
 }
