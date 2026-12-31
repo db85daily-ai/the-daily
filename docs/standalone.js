@@ -11,15 +11,16 @@ window.dailySheets=function(){
   const food=kind==='food';
   submit=$(food?'saveFood':'saveFeedback');notes=$(food?'food':'notes');status=food?$('foodStatus'):baseStatus;
   if(kind==='movies'){submit=$('movieSync');status=$('movieStatus')}
+  if(kind==='dante'){submit=$('dcSync');status=$('dcStatus')}
   if(kind==='tasks'){submit=$('taskSync');status=$('taskStatus')}
   $('sheetFields').style.gridColumn='1/-1';
-  if(!busy)(kind==='movies'?submit.parentElement:kind==='tasks'?$('taskStatus'):submit).before($('sheetFields'))
+  if(!busy)(kind==='movies'?submit.parentElement:kind==='dante'?$('dcStatus'):kind==='tasks'?$('taskStatus'):submit).before($('sheetFields'))
  }
  let draft=null,sending=false;
  function report(t){
   status.textContent=t;status.hidden=!t;
-  submit.textContent=kind==='movies'?(busy?'…':'↻ Movies'):kind==='tasks'?(busy?'…':'↻ Tasks'):busy&&sending?'Saving…':kind==='food'?'Save entry':'Save feedback';
-  for(const b of document.querySelectorAll('#todos button,#todos input,#movieSync,#task-joy input,#task-joy button,#movieRows input'))b.disabled=busy;
+  submit.textContent=kind==='dante'?(busy?'…':'↻ Sync'):kind==='movies'?(busy?'…':'↻ Movies'):kind==='tasks'?(busy?'…':'↻ Tasks'):busy&&sending?'Saving…':kind==='food'?'Save entry':'Save feedback';
+  for(const b of document.querySelectorAll('#dc button,#dc input,#dc select,#todos button,#todos input,#movieSync,#task-joy input,#task-joy button,#movieRows input'))b.disabled=busy;
   for(const id of ['notes','food','saveFeedback','saveFood','meal','foodDay','kcal','protein','carbs','fat','sheetUrl'])$(id).disabled=busy
  }
  function setup(){ $('sheetFields').hidden=true;report('')}
@@ -44,7 +45,7 @@ window.dailySheets=function(){
  async function write(){
   busy=true;report(sending?'Saving to Google Sheets…':'Checking tracker…');
   try{
-   if(kind==='tasks'||kind==='movies'){
+   if(kind==='tasks'||kind==='movies'||kind==='dante'){
     const result=await draft.run(api);delete drafts[kind];draft=null;return finish(result)
    }
    const food=kind==='food',tab=food?'Nutrition':'Feedback',end=food?'K':'F',idCol=food?'J':'F';
@@ -67,7 +68,7 @@ window.dailySheets=function(){
   }catch(e){finish((sending?'Save unconfirmed. ':'')+e.message)}
  }
  function success(){notes.value='';if(kind==='food')for(const id of ['kcal','protein','carbs','fat'])$(id).value='';delete drafts[kind];draft=null;finish(kind==='food'?'Saved to Nutrition.':'Saved to Google Sheets.')}
- function finish(t){if((kind==='tasks'||kind==='movies')&&draft)draft.reset?.();busy=false;sending=false;report(t)}
+ function finish(t){if((kind==='tasks'||kind==='movies'||kind==='dante')&&draft)draft.reset?.();busy=false;sending=false;report(t)}
  function fail(t){token='';finish(t)}
  async function authorized(response){
   try{
@@ -94,9 +95,9 @@ window.dailySheets=function(){
   sending=!!entry;
   select(entry.kind||'feedback');
   const key=JSON.stringify(entry);draft=drafts[kind];
-  if(kind==='tasks'||kind==='movies'||!draft||draft.key!==key)draft=drafts[kind]={...entry,key,time:new Date().toISOString(),syncId:crypto.randomUUID()};
+  if(kind==='tasks'||kind==='movies'||kind==='dante'||!draft||draft.key!==key)draft=drafts[kind]={...entry,key,time:new Date().toISOString(),syncId:crypto.randomUUID()};
   if(token&&Date.now()<expiry)return write();
-  if(!ready){load();if(kind==='tasks'||kind==='movies')entry.reset();report('Loading Google sign-in. Tap again when ready.');return}
+  if(!ready){load();if(kind==='tasks'||kind==='movies'||kind==='dante')entry.reset();report('Loading Google sign-in. Tap again when ready.');return}
   if(!config||!$('sheetFields').hidden){
    const sheet=$('sheetUrl').value.trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/d\/)?([a-zA-Z0-9_-]{25,})(?:\/.*)?$/)?.[1];
    if(!sheet){$('sheetFields').hidden=false;return finish('Enter your tracker link once on this device, then repeat your action.')}
@@ -178,18 +179,131 @@ const options={"album":[{"title":"OK Computer — Radiohead (1997)","id":"6dVIqQ
     card.prepend(cover);
     fillCover(cover,spotify.href,albumId,title,artist,[oldImage,coverSource,knownArt[albumId],state.album.value.cover]).catch(()=>{if(cover.isConnected&&cover.querySelector(".art-fallback"))cover.querySelector(".art-fallback").textContent="Open album in Spotify"});
   }
-function canto_(number,done) {
-  const part=number<=34?0:number<=67?1:2;
-  const name=['Inferno','Purgatorio','Paradiso'][part], path=name.toLowerCase();
-  const n=number-[0,34,67][part];
-  const roman='X'.repeat(Math.floor(n/10))+['','I','II','III','IV','V','VI','VII','VIII','IX'][n%10];
-  const page='https://digitaldante.columbia.edu/dante/divine-comedy/'+path+'/'+path+'-'+(number===36?'2-2':n)+'/';
-  const text='https://www.gutenberg.org/files/1004/1004-h/1004-h.htm#Canto'+'I'.repeat(part+1)+'.'+roman;
-  const title=name+' · Canto '+roman;
-  return '<div class="task"><input type="checkbox" aria-label="Mark '+title+' as read" data-canto="'+number+'" '+(done?'checked':'')+'><div><small class="lifeLabel">Dante · The Divine Comedy</small><a target="_blank" rel="noopener" href="'+page+'">'+title+'</a><br><small>Digital Dante · <a target="_blank" rel="noopener" href="'+text+'">Longfellow translation</a></small><br><small id="reading" role="status">'+readingHint_(number,done)+'</small></div></div>';
+function canto_(){
+ return `<style>
+#dc{background:white;border-radius:14px;padding:15px;margin:8px 0;color:#193e35}
+
+#dc .dcBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#dc select{min-width:0;flex:1 1 165px;background:#f5f4ed;border:1px solid #d0ddd5;border-radius:9px;padding:10px 6px;font:16px system-ui;color:inherit}
+#dc button{font:600 14px system-ui;min-height:44px;padding:7px 12px}
+#dc button:disabled{opacity:.5}
+#dc label{min-height:44px;display:flex;align-items:center;gap:7px;font-weight:600}
+#dc small{display:block;font:13px/1.45 system-ui;color:#49645b}
+#dc summary{cursor:pointer;font-weight:650;padding:13px 0}
+#dc .dcPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;border-top:1px solid #dce5df;padding:14px 0;align-items:start}
+#dc .dcVerse{white-space:pre-wrap;font:17px/1.55 Georgia,serif;overflow-wrap:anywhere}
+#dc .dcProse{font:16px/1.6 system-ui;background:#edf4ef;border-radius:10px;padding:12px;position:sticky;top:10px}
+#dc .dcHead{color:#84512a;letter-spacing:1px;text-transform:uppercase;font:700 11px/1.5 system-ui;margin-bottom:8px}
+#dc .dcNotes{background:#faf4e6;padding:0 12px;border-radius:9px;margin:8px 0}
+#dc .dcNotes p{padding:0 0 14px;line-height:1.55;margin:0}
+#dc h3{font:600 23px/1.2 Georgia,serif;margin:8px 0}
+#dc .dcSub{font-size:14px;padding-top:8px}
+#dc #dcSync,#dc #dcHome,#dc #dcTop{background:none;color:#186451;text-decoration:underline;text-underline-offset:3px}
+#dcStatus{white-space:normal}
+@media(max-width:680px){#dc .dcPair{grid-template-columns:1fr;gap:9px}#dc .dcProse{position:static;grid-row:1}#dc .dcVerse{font-size:16px}}
+</style><div id="dc">
+<div class="dcHead">Dante · The Divine Comedy</div>
+<div class="dcBar"><select id="dcPick" aria-label="Choose a canto"></select><button type="button" id="dcHome">My place</button></div>
+<div class="dcBar"><label><input type="checkbox" id="dcRead">Read</label><button type="button" id="dcSync">↻ Sync</button><small id="dcCount"></small></div>
+<small role="status" id="dcStatus"></small><small id="dcHint"></small>
+<details id="dcOpen"><summary>Read canto &amp; study notes</summary><div id="dcBody"></div></details>
+<div class="dcSub" id="dcLinks"></div></div>`
 }
-function readingHint_(n,done){
-  return !done?'Check when read to advance tomorrow.':n===100?'Complete · All 100 cantos read.':'Read · Next canto tomorrow.';
+function dcMeta(i){
+ const b=i<34?0:i<67?1:2,n=i-[0,34,67][b]+1,book=['Inferno','Purgatorio','Paradiso'][b],path=book.toLowerCase();
+ return {book,n,title:book+' · Canto '+n,path:'https://digitaldante.columbia.edu/dante/divine-comedy/'+path+'/'+path+'-'+(i===35?'2-2':n)+'/'}
+}
+function dcPlace(marks,date){
+ const next=marks.findIndex(x=>!x||x===date);
+ return next<0?99:next
+}
+function setupDante(sheets){
+ const key='daily.dante.v1',previous=db(),pick=$('dcPick'),box=$('dcRead'),body=$('dcBody'),panel=$('dcOpen');
+ const old=Array.from({length:100},(_,i)=>i+1<previous.canto?'prior':i+1===previous.canto?previous.finished||'':'');
+ let marks=read(key,null),bookData=null,fetching=null;
+ const legacy=!Array.isArray(marks)&&old.some(Boolean);
+ for(const event of previous.events||[]){
+  const id=/^Dante · (\d+)$/.exec(event.text||'')?.[1];
+  if(id&&old[id-1]&&event.action==='Read')old[id-1]=event.day||old[id-1]
+ }
+ if(!Array.isArray(marks)||marks.length!==100)marks=old;
+ let current=dcPlace(marks,today()),browsing=false;
+ for(const [start,end] of [[0,34],[34,67],[67,100]]){
+  const g=document.createElement('optgroup');g.label=dcMeta(start).book;
+  for(let i=start;i<end;i++)g.append(new Option(dcMeta(i).title,String(i)));
+  pick.append(g)
+ }
+ function paint(){
+  pick.value=String(current);
+  Array.from(pick.options).forEach((opt,i)=>opt.textContent=(marks[i]?'✓ ':'')+dcMeta(i).title);
+  box.checked=!!marks[current];box.setAttribute('aria-label','Read '+dcMeta(current).title);
+  $('dcCount').textContent=marks.filter(Boolean).length+' / 100 read';
+  const place=dcPlace(marks,today());
+  $('dcHint').textContent=marks.every(Boolean)?'All 100 cantos read.':current!==place?'Your place · '+dcMeta(place).title:marks[current]?'Read today · Next unread canto tomorrow.':'Check when finished. Your place advances tomorrow.';
+  $('dcLinks').innerHTML=link(dcMeta(current).path,'Digital Dante')+' · '+link('https://www.gutenberg.org/ebooks/1004','Longfellow source');
+ }
+ async function show(){
+  paint();if(!panel.open)return;
+  body.textContent='Opening canto…';
+  try{
+   if(!bookData){
+    fetching??=fetch('./dante-v1.json',{signal:AbortSignal.timeout(18000)}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>d.cantos);
+    bookData=await fetching
+   }
+   const item=bookData[current],meta=dcMeta(current);
+   if(item.book!==meta.book||item.n!==meta.n)throw Error();
+   const lines=item.v.split('\n'),[heading,note]=item.notes.split(' • ');
+   body.innerHTML='<h3>'+esc(heading)+'</h3><small>'+esc(meta.title)+' · '+lines.length+' lines</small><details class="dcNotes"><summary>Study notes</summary><p>'+esc(note)+'</p></details>'+
+   item.e.map(([a,t],idx)=>{
+    const z=(item.e[idx+1]?.[0]||lines.length+1)-1;
+    return '<div class="dcPair"><div class="dcVerse"><div class="dcHead">Longfellow · '+a+'–'+z+'</div>'+esc(lines.slice(a-1,z).join('\n').replace(/((?:[^\n]*\n){3})/g,'$1\n'))+'</div><div class="dcProse"><div class="dcHead">Plain English · abridged · '+a+'–'+z+'</div>'+esc(t)+'</div></div>'
+   }).join('')+'<div class="dcBar"><label><input type="checkbox" id="dcEnd">Read '+esc(meta.title)+'</label><button type="button" id="dcTop">Back to cantos ↑</button></div>';
+   $('dcEnd').checked=box.checked;$('dcEnd').disabled=sheets.busy;
+   $('dcEnd').onchange=e=>{send(e.target.checked);$('dc').scrollIntoView({block:'start'})};
+   $('dcTop').onclick=()=>$('dc').scrollIntoView({block:'start'})
+  }catch{fetching=null;bookData=null;body.textContent='Could not load this canto. Close and reopen to retry, or use the source links below.'}
+ }
+ async function sync(api,index,checked){
+  const rows=(await api('Dante!A1:E101?valueRenderOption=UNFORMATTED_VALUE')).values||[];
+  if(rows.length!==101||JSON.stringify(rows[0])!==JSON.stringify(['Order','Book','Canto','Read','Read on (ET)'])||rows.slice(1).some(([id,b,n],i)=>id!==i+1||b!==dcMeta(i).book||n!==dcMeta(i).n))throw Error('Check the Dante tab and its row order.');
+  const next=rows.slice(1).map(r=>r[3]===true?String(r[4]||'prior'):'');
+  if(legacy&&!read(key,null)&&old.some((x,i)=>x&&!next[i])){
+   const missing=old.filter((x,i)=>x&&!next[i]).length;
+   if(confirm('Copy '+missing+' earlier canto checkmarks from this device to Sheets? Cancel uses the existing Sheets record.')){
+    for(let i=0;i<100;i++)if(old[i]&&!next[i]){
+     const row=i+2,path='Dante!D'+row+':E'+row;
+     const res=await api(path+'?valueInputOption=RAW&includeValuesInResponse=true&responseValueRenderOption=UNFORMATTED_VALUE',{values:[[true,old[i]==='prior'?'':old[i]]]},'PUT');
+     if(res.updatedData?.values?.[0]?.[0]!==true)throw Error('Import incomplete. Try Sync again.');
+     next[i]=old[i]
+    }
+   }
+  }
+  if(checked!==undefined){
+   const number=index+2,stamp=checked?(next[index]||today()):'',path='Dante!D'+number+':E'+number;
+   if(!!next[index]!==checked)await api(path+'?valueInputOption=RAW',{values:[[checked,stamp]]},'PUT');
+   const saved=(await api('Dante!A'+number+':E'+number+'?valueRenderOption=UNFORMATTED_VALUE')).values?.[0];
+   if(!saved||saved[0]!==index+1||saved[3]!==checked||(checked&&String(saved[4]||'prior')!==stamp))throw Error('Could not confirm the checkmark. Sync to check.');
+   next[index]=stamp
+  }
+  marks=next;
+  try{localStorage.setItem(key,JSON.stringify(marks))}catch{}
+  if(checked===undefined&&!browsing)current=dcPlace(marks,today());
+  show();
+  return checked===undefined?'Progress synced.':dcMeta(index).title+' · '+(checked?'Read':'Unread')+' saved to Sheets.'
+ }
+ function send(checked){
+  if(sheets.busy){paint();return}
+  const index=current;
+  sheets.submit({kind:'dante',reset:()=>{paint();if($('dcEnd'))$('dcEnd').checked=box.checked},run:api=>sync(api,index,checked)})
+ }
+ pick.onchange=()=>{current=Number(pick.value);browsing=true;panel.open=true;show()};
+ panel.ontoggle=()=>{if(panel.open)show()};
+ $('dcHome').onclick=()=>{browsing=false;current=dcPlace(marks,today());show()};
+ $('dcSync').onclick=()=>send();
+ box.onchange=()=>send(box.checked);
+ $('dc').onchange=e=>e.stopPropagation();
+ $('dcStatus').textContent=legacy?'Sync to review and import earlier checkmarks.':'Sync to load progress from other devices.';
+ paint()
 }
 
 const $=id=>document.getElementById(id),app=$('app'),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -615,7 +729,6 @@ for(const k in labels){if(k==="nature")continue;const events=db().events.filter(
 const same=(a,b)=>a===b||!!(a?.id&&a.id===b?.id);
 const value=!exercises.includes(k)&&swap&&(k!=="joy"||options.joy.includes(swap.value))&&(k!=="read"||essays.some(e=>e[0]===swap.value))&&(!swap.original||same(swap.original,data[k]))?swap.value:data[k];
 state[k]={value,checked:last?.action==='Checked'&&same(last.value,value)}}
-let s=db(),advance=s.finished&&s.finished<day&&s.canto<100,n=advance?s.canto+1:s.canto,done=!!s.finished&&!advance;
 function songCard(song){
  if(!song || !song.title || !song.artist || !/^\d{4}$/.test(song.year) || !/^[A-Za-z0-9]{22}$/.test(song.id) || ![song.story,song.lyrics].every(u=>/^https:\/\/[^\s"]+$/.test(u)))return '';
  return '<style>#dailySong{margin:12px 0 0;padding:13px 15px 2px;background:#e5eee8;border-radius:15px;color:#193f35;overflow-wrap:anywhere}#dailySong h2{margin:0 0 5px;font-size:11px}#dailySong strong{font:700 20px/1.2 Georgia,serif}#dailySong span{font-size:14px;display:inline-block}#dailySong p{font-size:14px;line-height:1.4;margin:5px 0 0}#dailySong div{display:flex;gap:0 20px;flex-wrap:wrap}#dailySong a{display:inline-flex;align-items:center;min-height:44px;font:650 14px system-ui;text-underline-offset:3px}</style>'+
@@ -624,7 +737,7 @@ function songCard(song){
 }
 app.innerHTML='<div class="briefing-grid"><h2>DAILY BRIEFING</h2><h2>Album of the day</h2><div class="briefing-copy"><p class="daily-quote">'+link(data.source,'“'+data.quote+'”')+'<cite>— '+esc(data.author)+'</cite></p><p>'+link(data.daysLink,'NATIONAL DAY CALENDAR')+'<br>'+esc(data.days)+'</p></div>'+card('album')+'</div>'+songCard(data.song)+todoForm+
  part('MORNING',workout('conditioning')+workout('calisthenics'))+
- part('AFTERNOON',card('nature')+card('read')+canto_(n,done)+workout('lifting'))+
+ part('AFTERNOON',card('nature')+card('read')+canto_()+workout('lifting'))+
  part('EVENING',workout('flexibility')+card('joy')+moviePanel)+
  '<form id="reply"><label for="notes">How did the workout go?</label><textarea id="notes" maxlength="2000" rows="3" required placeholder="Sets, reps, effort and recovery"></textarea><div id="sheetFields" hidden><label for="sheetUrl">Tracker link for this device</label><input id="sheetUrl" style="width:100%;box-sizing:border-box;padding:8px;font-size:16px" type="text" autocomplete="off" autocapitalize="none" placeholder="Google Sheets URL"></div><button id="saveFeedback" type="submit">Save feedback</button><div role="status" hidden id="sheetStatus"></div></form>'+foodForm;
 setupForms();
@@ -639,7 +752,6 @@ app.onchange=e=>{
  }
  if(c.type!=='checkbox')return;
  if(c.closest('#task-joy')){sendFilm(movies.find(m=>m.title===state.joy.value),c.checked);return}
- if(c.dataset.canto){if(save({action:c.checked?'Read':'Unread',text:'Dante · '+n},{canto:n,finished:c.checked?day:''}))$('reading').textContent=readingHint_(n,c.checked);else c.checked=!c.checked;return}
  const k=c.closest('.task').dataset.key;if(record(k,c.checked?'Checked':'Unchecked',state[k].value))state[k].checked=c.checked;else c.checked=!c.checked;
 };
 const albumPool=[],albumParts=new Set(),albumMemory='daily.albumIds.v1';
@@ -708,7 +820,7 @@ app.onclick=e=>{
  if(!record(k,'Swapped',v))return;
  state[k]={value:v,checked:false};row.outerHTML=card(k);if(k==='joy')showFilms();
 };
-const sheets=window.dailySheets();setupMovies();
+const sheets=window.dailySheets();setupDante(sheets);setupMovies();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sheets.connected&&!sheets.busy&&!hasDraft())sendTask('pull')});
 $('reply').onsubmit=e=>{e.preventDefault();const text=$('notes').value.trim();if(text)sheets.submit({text,edition:data.date,workouts:exercises.map(k=>state[k].value).filter(Boolean)})};
 const refreshButton=$('refresh');
