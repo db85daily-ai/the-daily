@@ -1,33 +1,32 @@
 {
-  "date": "2026-12-31",
-  "quote": "Ring out the old, ring in the new",
-  "author": "Alfred, Lord Tennyson",
-  "source": "https://www.gutenberg.org/cache/epub/12759/pg12759-images.html",
-  "days": "New Year’s Eve · Make Up Your Mind Day",
-  "daysLink": "https://nationaldaycalendar.com/december/days",
+  "date": "2027-01-01",
+  "quote": "The future belongs to those who believe in the beauty of their dreams",
+  "author": "Eleanor Roosevelt",
+  "source": "https://www.un.org/en/about-us/eleanor-roosevelt",
+  "days": "New Year's Day · National Bloody Mary Day · National Hangover Day",
+  "daysLink": "https://nationaldaycalendar.com/january/1",
   "album": {
-    "title": "Low-Life — New Order (1985)",
-    "id": "6ls958BLJbeFT3OqAYTvQB",
-    "cover": "https://www.rhino.com/sites/g/files/g2000012691/files/styles/square/public/new_order_low_life.jpg?itok=8qZpK1Ns"
+    "title": "Fetch The Bolt Cutters — Fiona Apple (2020)",
+    "id": "0fO1KemWL2uCCQmM22iKlj"
   },
   "song": {
-    "title": "New Year's Day",
-    "artist": "U2",
-    "year": 1983,
-    "id": "2CwMxEXxMiLRrKPLjQLmne",
-    "note": "Listen for the shift from a quiet winter scene to a crowd gathering, inspired by Polish Solidarity leader Lech Wałęsa.",
-    "story": "https://www.u2.com/blogs/news/new-years-day",
-    "lyrics": "https://www.u2.com/pages/song/new-year-s-day"
+    "title": "A Day In The Life",
+    "artist": "The Beatles",
+    "year": 1967,
+    "id": "4XiDAxr6alWzxm24i2Rt4K",
+    "note": "The Beatles built the song from separate Lennon and McCartney sections, then used a 40-piece orchestra to create its famous rising swells.",
+    "story": "https://www.thebeatles.com/day-life-0",
+    "lyrics": "https://www.thebeatles.com/day-life"
   },
   "nature": "Local hike",
-  "read": "Time is how long it takes",
+  "read": "The Historian Who Worked Alone",
   "creative": "",
   "mind": "",
-  "joy": "The Apartment (1960)",
+  "joy": "Memento (2001)",
   "reflection": "",
-  "conditioning": "Cardio: 15 min · Level ground • 3 min slow walk • 9 min easy walk at a conversational pace • 3 min slow walk. Stop if uncomfortable.",
-  "lifting": "Strength & Core: 30 min · Easy upper body • 5 min easy walk • 6 min Wall press-up, bodyweight, 2 × 4–6, rest 90 sec • 8 min External rotation, light band with elbow tucked, 2 × 6 each side, rest 90 sec • 6 min Abdominal bracing seated, no load, 3 × 5 gentle reps, rest 60 sec • 5 min slow walk. Allow time for setup and recovery. Leave 3 reps in reserve. Skip uncomfortable moves.",
-  "flexibility": "Stretching & Mobility: 20 min • 5 min easy walk • 4 min seated Neck rotation, 5 per side with 5 sec holds • 3 min Chest stretch, 5 × 10 sec • 3 min Crossover arm stretch, 2 × 20 sec each side • 5 min Gentle breathing. Rest between holds and keep the range comfortable.",
+  "conditioning": "Cardio: 15 min · Flat ground • 3 min slow walk • 9 min easy walk at a conversational pace • 3 min slow walk. Stop if uncomfortable.",
+  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 6–8 per side, rest 90 sec • 7 min Wall press-up, 2 × 4–6, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle reps, rest 60 sec • 5 min slow walk. Leave 3 reps in reserve and skip uncomfortable moves.",
+  "flexibility": "Stretching & Mobility: 20 min • 5 min easy walk • 4 min seated Neck rotation, 5 per side with 5-sec holds • 4 min Chest stretch, 5 × 10 sec • 3 min Crossover arm stretch, 2 × 20 sec each side • 4 min Gentle breathing. Keep the range comfortable.",
   "guides": {
     "walk": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
     "Hip marching": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
@@ -39,28 +38,34 @@
     "Neck rotation": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
     "Chest stretch": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
     "Crossover arm stretch": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/",
-    "Gentle breathing": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/"
+    "Gentle breathing": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/",
+    "Scapular setting": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
   },
-  "readBy": "Jordan Griesbeck · The Speed of Love",
-  "readUrl": "https://jordangriesbeck.substack.com/p/time-is-how-long-it-takes",
+  "readBy": "John Klironomos · Research Roadmap",
+  "readUrl": "https://researchroadmap.substack.com/p/the-historian-who-worked-alone",
   "movies": [
     {
-      "title": "The Apartment (1960)",
-      "runtime": "2h 6m",
-      "service": "Prime Video",
-      "access": "Included",
-      "url": "https://www.primevideo.com/detail/0R7AZ8B5YJNDLTXFIYG9WUA3LF/"
-    },
-    {
-      "title": "The Princess Bride (1987)",
-      "runtime": "1h 39m",
+      "title": "Memento (2001)",
+      "runtime": "1h 53m",
       "service": "Hulu",
       "access": "Included",
-      "url": "https://www.hulu.com/movie/the-princess-bride-101b3fed-3125-4009-91e8-40ca97f1229c"
+      "url": "https://www.hulu.com/movie/memento-a37446c6-eb54-4ded-97fd-7ae2c5488fd3"
+    },
+    {
+      "title": "Romy and Michele's High School Reunion (1997)",
+      "runtime": "1h 32m",
+      "service": "Hulu",
+      "access": "Included",
+      "url": "https://www.hulu.com/movie/b7b906db-5884-4493-b02a-e4aa3dca53dc"
     }
   ],
-  "calisthenics": "Calisthenics: Day 3 · Gentle leg control · Rest 60–90 sec • 1. Hip marching seated, 3 × 3 per side • 2. Sit-to-stand from a firm chair, 3 × 3 • 3. Sideways leg lift holding a chair, 3 × 3 per side. Rest instead if tired or unsteady.",
+  "calisthenics": "Calisthenics: Day 4 · Gentle push and posture · Rest 60–90 sec • 1. Wall press-up, 3 × 4–6 • 2. Seated hip marching, 3 × 3 per side • 3. Scapular setting, 3 × 5 with 5-sec holds. Keep the effort easy and stop if symptoms increase.",
   "albumArchive": [
+    {
+      "title": "Low-Life — New Order (1985)",
+      "id": "6ls958BLJbeFT3OqAYTvQB",
+      "cover": "https://www.rhino.com/sites/g/files/g2000012691/files/styles/square/public/new_order_low_life.jpg?itok=8qZpK1Ns"
+    },
     {
       "title": "Ladies of the Canyon — Joni Mitchell (1970)",
       "id": "7JOdtLDLyXJIppDRB7kxr9",
@@ -76,8 +81,5 @@
       "id": "1weenld61qoidwYuZ1GESA"
     }
   ],
-  "todos": {
-    "date": "2026-12-31",
-    "items": []
-  }
+  "todos": []
 }
