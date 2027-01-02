@@ -1,31 +1,31 @@
 {
-  "date": "2027-01-01",
-  "quote": "The future belongs to those who believe in the beauty of their dreams",
-  "author": "Eleanor Roosevelt",
-  "source": "https://www.un.org/en/about-us/eleanor-roosevelt",
-  "days": "New Year's Day · National Bloody Mary Day · National Hangover Day",
-  "daysLink": "https://nationaldaycalendar.com/january/1",
+  "date": "2027-01-02",
+  "quote": "Hope is the thing with feathers",
+  "author": "Emily Dickinson",
+  "source": "https://www.poetryfoundation.org/poems/42889/hope-is-the-thing-with-feathers",
+  "days": "National Play Outside Day · National Science Fiction Day · National Cream Puff Day",
+  "daysLink": "https://nationaldaycalendar.com/january/2",
   "album": {
-    "title": "Fetch The Bolt Cutters — Fiona Apple (2020)",
-    "id": "0fO1KemWL2uCCQmM22iKlj"
+    "title": "Dummy — Portishead (1994)",
+    "id": "3539EbNgIdEDGBKkUf4wno"
   },
   "song": {
-    "title": "A Day In The Life",
-    "artist": "The Beatles",
-    "year": 1967,
-    "id": "4XiDAxr6alWzxm24i2Rt4K",
-    "note": "The Beatles built the song from separate Lennon and McCartney sections, then used a 40-piece orchestra to create its famous rising swells.",
-    "story": "https://www.thebeatles.com/day-life-0",
-    "lyrics": "https://www.thebeatles.com/day-life"
+    "title": "Space Oddity",
+    "artist": "David Bowie",
+    "year": 1969,
+    "id": "1d6ft0G8zpvF1ody40B2IT",
+    "note": "Bowie’s fictional astronaut song became his breakthrough single after he recorded it for the 1969 space-race moment.",
+    "story": "https://www.davidbowie.com/blog/2019/2/6/space-oddity-filmed-fifty-years-ago-today",
+    "lyrics": "https://www.troessexmusic.com/1/songs/space_oddity"
   },
   "nature": "Local hike",
-  "read": "The Historian Who Worked Alone",
+  "read": "Reading the Wrong Signals",
   "creative": "",
   "mind": "",
-  "joy": "Memento (2001)",
+  "joy": "The Hitchhiker's Guide to the Galaxy (2005)",
   "reflection": "",
   "conditioning": "Cardio: 15 min · Flat ground • 3 min slow walk • 9 min easy walk at a conversational pace • 3 min slow walk. Stop if uncomfortable.",
-  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 7 min Standing row with a light band, 2 × 6–8 per side, rest 90 sec • 7 min Wall press-up, 2 × 4–6, rest 90 sec • 6 min Abdominal bracing seated, 3 × 5 gentle reps, rest 60 sec • 5 min slow walk. Leave 3 reps in reserve and skip uncomfortable moves.",
+  "lifting": "Strength & Core: 30 min · Light technique • 5 min easy walk • 8 min Sit-to-stand, 2 × 6–8, rest 90 sec • 7 min Sideways leg lift, 2 × 6 per side, rest 60 sec • 5 min Abdominal bracing seated, 3 × 5 gentle reps, rest 60 sec • 5 min slow walk. Leave 3 reps in reserve and skip uncomfortable moves.",
   "flexibility": "Stretching & Mobility: 20 min • 5 min easy walk • 4 min seated Neck rotation, 5 per side with 5-sec holds • 4 min Chest stretch, 5 × 10 sec • 3 min Crossover arm stretch, 2 × 20 sec each side • 4 min Gentle breathing. Keep the range comfortable.",
   "guides": {
     "walk": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
@@ -41,26 +41,30 @@
     "Gentle breathing": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/",
     "Scapula setting": "https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program/"
   },
-  "readBy": "John Klironomos · Research Roadmap",
-  "readUrl": "https://researchroadmap.substack.com/p/the-historian-who-worked-alone",
+  "readBy": "Andrew McIlroy · This Art Life",
+  "readUrl": "https://thisartlife.substack.com/p/reading-the-wrong-signals",
   "movies": [
     {
-      "title": "Memento (2001)",
-      "runtime": "1h 53m",
+      "title": "The Hitchhiker's Guide to the Galaxy (2005)",
+      "runtime": "1h 49m",
       "service": "Hulu",
       "access": "Included",
-      "url": "https://www.hulu.com/movie/memento-a37446c6-eb54-4ded-97fd-7ae2c5488fd3"
+      "url": "https://www.hulu.com/movie/the-hitchhikers-guide-to-the-galaxy-03ec9063-3d95-4fe8-b97e-fa6552405d41"
     },
     {
-      "title": "Romy and Michele's High School Reunion (1997)",
-      "runtime": "1h 32m",
+      "title": "My Cousin Vinny (1992)",
+      "runtime": "2h 0m",
       "service": "Hulu",
       "access": "Included",
-      "url": "https://www.hulu.com/movie/b7b906db-5884-4493-b02a-e4aa3dca53dc"
+      "url": "https://www.hulu.com/movie/my-cousin-vinny-63e2b184-6636-47e5-b695-d555943c6724"
     }
   ],
-  "calisthenics": "Calisthenics: Day 4 · Gentle push and posture · Rest 60–90 sec • 1. Wall press-up, 3 × 4–6 • 2. Hip marching seated, 3 × 3 per side • 3. Scapula setting, 3 × 5 with 5-sec holds. Keep the effort easy and stop if symptoms increase.",
+  "calisthenics": "Calisthenics: Day 5 · Lower-body control · Rest 60–90 sec • 1. Sit-to-stand, 3 × 5–8 • 2. Sideways leg lift, 3 × 5 per side • 3. Hip marching seated, 3 × 4 per side. Keep the effort easy and stop if symptoms increase.",
   "albumArchive": [
+    {
+      "title": "Fetch The Bolt Cutters — Fiona Apple (2020)",
+      "id": "0fO1KemWL2uCCQmM22iKlj"
+    },
     {
       "title": "Low-Life — New Order (1985)",
       "id": "6ls958BLJbeFT3OqAYTvQB",
